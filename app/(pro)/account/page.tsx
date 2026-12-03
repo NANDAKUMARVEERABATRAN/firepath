@@ -10,7 +10,7 @@ import PushToggle from "@/components/pwa/PushToggle";
 import { createClient } from "@/lib/supabase/client";
 import { loadFinancialState, type FinancialState } from "@/lib/financialState";
 import { getGameSummary } from "@/lib/gameSummary";
-import { getProStatus, PAUSE_MONTHS, PRICING, type ProStatus, type SubscriptionRow } from "@/lib/subscription";
+import { getProStatus, paidPlanScheduled, PAUSE_MONTHS, PRICING, type ProStatus, type SubscriptionRow } from "@/lib/subscription";
 import { countryFromCurrency, formatCountryMoney, getCountry, priceText, yearlySavingPercent } from "@/lib/country";
 import { lessons as allLessons } from "@/lib/wisdom";
 import { PATH_LEVELS } from "@/lib/freedomPath";
@@ -70,14 +70,28 @@ export default function AccountPage() {
   const cancelled = row?.status === "cancelled";
   const paused = status.state === "paused";
   const pausedUntil = status.pausedUntil ? status.pausedUntil.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "";
-  const canPause = !!row && (row.plan === "monthly" || row.plan === "yearly") && row.status === "active";
-  const planName = row?.plan === "trial" ? `Free ${PRICING.trialDays}-day trial` : row?.plan === "yearly" ? "Pro · yearly" : row?.plan === "monthly" ? "Pro · monthly" : "No plan";
+  // Billed through Razorpay: cancel via the server (so charges stop too); pausing isn't offered for these yet.
+  const billed = row?.provider === "razorpay";
+  const scheduled = paidPlanScheduled(row);
+  const canPause = !!row && !billed && (row.plan === "monthly" || row.plan === "yearly") && row.status === "active";
+  const paidName = (plan?: string | null) => plan === "founding" ? "Pro · yearly (founding member)" : plan === "monthly" ? "Pro · monthly" : "Pro · yearly";
+  const planName = scheduled ? `Free trial → ${paidName(row?.provider_plan)}` : row?.plan === "trial" ? `Free ${PRICING.trialDays}-day trial` : row?.plan === "yearly" ? paidName(row.provider_plan ?? "yearly") : row?.plan === "monthly" ? "Pro · monthly" : "No plan";
+  // A new paid plan can be chosen when there's no live Razorpay plan (trial, cancelled or ended).
+  const canChoosePlan = !(billed && row?.status === "active");
 
   async function callRpc(name: "cancel_subscription" | "resume_subscription" | "pause_subscription" | "unpause_subscription", months = 1) {
     const supabase = createClient();
     if (!supabase) return;
     setBusy(true); setMessage("");
     const fullReason = [reasons.find(r => r.id === reason)?.label.replace(/^\S+\s/, ""), note.trim()].filter(Boolean).join(" — ");
+    if (billed && name === "cancel_subscription") {
+      const response = await fetch("/api/subscribe/cancel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: fullReason }) });
+      const result = await response.json().catch(() => ({}));
+      setBusy(false);
+      if (!response.ok) { setMessage(result.message ?? "Could not cancel right now. Please try again."); return; }
+      if (result.row) setRow(result.row as Row);
+      setStep("done"); return;
+    }
     const { data, error } = name === "cancel_subscription" ? await supabase.rpc(name, { reason: fullReason })
       : name === "pause_subscription" ? await supabase.rpc(name, { months })
       : await supabase.rpc(name);
@@ -109,11 +123,15 @@ export default function AccountPage() {
       {step === "overview" && <section className="account-card">
         <p className="eyebrow"><Crown size={14} /> YOUR SUBSCRIPTION</p>
         <h1>{planName}</h1>
-        {row ? <p className="account-sub">{paused ? `Paused until ${pausedUntil}. Nothing is charged, your data stays safe, and Pro comes back on its own. Your plan now runs until ${ends}.` : cancelled ? `Cancelled — you keep full access until ${ends}. Your data stays safe.` : status.state === "expired" ? "Your plan has ended. Your data is safe." : `${status.daysLeft} day${status.daysLeft === 1 ? "" : "s"} left · renews or ends on ${ends}`}</p> : <p className="account-sub">You don’t have a plan yet.</p>}
+        {row ? <p className="account-sub">{paused ? `Paused until ${pausedUntil}. Nothing is charged, your data stays safe, and Pro comes back on its own. Your plan now runs until ${ends}.` : cancelled ? `Cancelled — you keep full access until ${ends}. Your data stays safe.` : status.state === "expired" ? "Your plan has ended. Your data is safe." : scheduled ? `${status.daysLeft} trial day${status.daysLeft === 1 ? "" : "s"} left. Your paid plan starts on ${ends} — nothing is charged before then.` : `${status.daysLeft} day${status.daysLeft === 1 ? "" : "s"} left · renews or ends on ${ends}`}</p> : <p className="account-sub">You don’t have a plan yet.</p>}
         <div className="account-actions">
           {paused && <button type="button" className="button button-primary" onClick={() => void callRpc("unpause_subscription")} disabled={busy}><Heart size={16} /> Resume Pro now</button>}
-          {cancelled && status.state !== "expired" && <button type="button" className="button button-primary" onClick={() => void callRpc("resume_subscription")} disabled={busy}><Heart size={16} /> Keep my plan</button>}
-          {row?.plan !== "yearly" && <Link href="/pricing" className="button button-primary">Switch to yearly — save {yearlySavingPercent(code)}%</Link>}
+          {cancelled && status.state !== "expired" && (billed
+            ? <Link href="/pricing" className="button button-primary"><Heart size={16} /> Restart my plan</Link>
+            : <button type="button" className="button button-primary" onClick={() => void callRpc("resume_subscription")} disabled={busy}><Heart size={16} /> Keep my plan</button>)}
+          {canChoosePlan && !cancelled && !scheduled && (row?.plan === "trial" || status.state === "expired" || !row
+            ? <Link href="/pricing" className="button button-primary">Choose a plan</Link>
+            : row?.plan !== "yearly" && <Link href="/pricing" className="button button-primary">Switch to yearly — save {yearlySavingPercent(code)}%</Link>)}
           {canPause && <button type="button" className="button button-light" onClick={() => setStep("offer")}><PauseCircle size={16} /> Pause for a while</button>}
           {row && !cancelled && !paused && status.state !== "expired" && <button type="button" className="text-link account-cancel" onClick={() => setStep("proud")}>{row.plan === "trial" ? "Cancel trial" : "Cancel subscription"}</button>}
         </div>
@@ -180,8 +198,10 @@ export default function AccountPage() {
 
       {step === "done" && <section className="account-card cancel-flow">
         <h1>Your plan is cancelled</h1>
-        <p className="account-sub">You keep full access until <b>{ends}</b>. Your profile, goals, streak and history stay saved — if you come back, everything is exactly where you left it.</p>
-        <div className="cancel-actions"><button type="button" className="button button-primary" onClick={() => void callRpc("resume_subscription")} disabled={busy}><Heart size={16} /> Changed my mind — keep my plan</button><Link href="/journey" className="text-link">Back to Home</Link></div>
+        <p className="account-sub">You keep full access until <b>{ends}</b>{billed ? " and nothing more will be charged" : ""}. Your profile, goals, streak and history stay saved — if you come back, everything is exactly where you left it.</p>
+        <div className="cancel-actions">{billed
+          ? <Link href="/pricing" className="button button-primary"><Heart size={16} /> Changed my mind — restart my plan</Link>
+          : <button type="button" className="button button-primary" onClick={() => void callRpc("resume_subscription")} disabled={busy}><Heart size={16} /> Changed my mind — keep my plan</button>}<Link href="/journey" className="text-link">Back to Home</Link></div>
       </section>}
     </>}
   </main><Footer /></>;

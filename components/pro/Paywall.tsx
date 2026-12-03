@@ -83,11 +83,33 @@ export default function Paywall({ status, onStarted, signedIn, feature }: Props)
 
   async function upgrade() {
     setBusy(true); setMessage("");
+    let handedToCheckout = false;
     try {
       const response = await fetch("/api/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) });
       const data = await response.json().catch(() => ({}));
-      setMessage(data.message ?? "Could not start checkout. Please try again.");
-    } finally { setBusy(false); }
+      if (!response.ok || !data.subscriptionId) { setMessage(data.message ?? "Could not start checkout. Please try again."); return; }
+      const Razorpay = await loadCheckout();
+      if (!Razorpay) { setMessage("Couldn't load the payment window. Check your connection and try again — nothing has been charged."); return; }
+      const startsOn = data.startsAt ? new Date(data.startsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : null;
+      handedToCheckout = true;
+      new Razorpay({
+        key: data.keyId,
+        subscription_id: data.subscriptionId,
+        name: "FIREpath",
+        description: `${data.planKey === "founding" ? "Founding member · yearly" : data.planKey === "monthly" ? "Pro · monthly" : "Pro · yearly"}${startsOn ? ` · first charge ${startsOn}` : ""}`,
+        prefill: { email: data.email },
+        theme: { color: "#0f766e" },
+        modal: { ondismiss: () => setBusy(false) },
+        handler: async (result: Record<string, string>) => {
+          setMessage("Confirming your payment…");
+          const verify = await fetch("/api/subscribe/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(result) });
+          const confirmed = await verify.json().catch(() => ({}));
+          setBusy(false);
+          if (verify.ok) { setMessage(startsOn ? `🎉 You're all set. Your trial continues, and your plan starts on ${startsOn}.` : "🎉 Welcome to FIREpath Pro!"); onStarted?.(); }
+          else setMessage(confirmed.message ?? "Payment received — we're still confirming it. Pro will switch on within a few minutes.");
+        },
+      }).open();
+    } finally { if (!handedToCheckout) setBusy(false); }
   }
 
   const expired = status.state === "expired";
@@ -96,6 +118,8 @@ export default function Paywall({ status, onStarted, signedIn, feature }: Props)
   const price = getCountry(code).pricing;
   const yearlyPerMonth = Math.round(price.yearly / 12);
   const showFounding = code === "IN" && foundingOpen();
+  // Founding members pay the founding price for yearly (the server picks the founding plan for them).
+  const yearlyPrice = mySpot && code === "IN" ? FOUNDING.yearly : price.yearly;
 
   return (
     <section className="paywall">
@@ -121,14 +145,14 @@ export default function Paywall({ status, onStarted, signedIn, feature }: Props)
           </div>}
           <div className="plan-options" role="radiogroup" aria-label="Choose a plan">
             <button type="button" role="radio" aria-checked={plan === "yearly"} className={`plan-option${plan === "yearly" ? " selected" : ""}`} onClick={() => setPlan("yearly")}>
-              <em>Best value · save {yearlySavingPercent(code)}%</em><strong>{priceText(price.yearly, code)}<small>/year</small></strong><span>Just {priceText(yearlyPerMonth, code)}/month</span>
+              <em>{yearlyPrice !== price.yearly ? "Your founding price" : `Best value · save ${yearlySavingPercent(code)}%`}</em><strong>{priceText(yearlyPrice, code)}<small>/year</small></strong><span>Just {priceText(yearlyPrice === price.yearly ? yearlyPerMonth : Math.round(yearlyPrice / 12), code)}/month</span>
             </button>
             <button type="button" role="radio" aria-checked={plan === "monthly"} className={`plan-option${plan === "monthly" ? " selected" : ""}`} onClick={() => setPlan("monthly")}>
               <strong>{priceText(price.monthly, code)}<small>/month</small></strong><span>Cancel anytime</span>
             </button>
           </div>
           <p className="paywall-compare">Less than one café coffee a month — for a plan that could bring your freedom years closer.</p>
-          {!canTrial && <button type="button" className="button button-primary paywall-cta" onClick={() => void upgrade()} disabled={busy}>{busy ? "Please wait…" : `Continue with ${plan === "yearly" ? `${priceText(price.yearly, code)}/year` : `${priceText(price.monthly, code)}/month`}`}</button>}
+          {!canTrial && <button type="button" className="button button-primary paywall-cta" onClick={() => void upgrade()} disabled={busy}>{busy ? "Please wait…" : `Continue with ${plan === "yearly" ? `${priceText(yearlyPrice, code)}/year` : `${priceText(price.monthly, code)}/month`}`}</button>}
           {canTrial && <p className="paywall-small">After the trial, continue for {priceText(price.monthly, code)}/month or {priceText(price.yearly, code)}/year — only if you choose to.</p>}
           {message && <p className="profile-status" role="status">{message}</p>}
         </div>
@@ -136,6 +160,22 @@ export default function Paywall({ status, onStarted, signedIn, feature }: Props)
       <p className="paywall-free"><Lock size={13} /> The FIRE calculator and your freedom number stay free forever. <a href="/#fire-calculator">Use the free calculator →</a></p>
     </section>
   );
+}
+
+type RazorpayCheckout = new (options: Record<string, unknown>) => { open: () => void };
+
+/** Loads Razorpay Checkout once, only when someone actually starts paying. */
+function loadCheckout(): Promise<RazorpayCheckout | null> {
+  const existing = (window as unknown as { Razorpay?: RazorpayCheckout }).Razorpay;
+  if (existing) return Promise.resolve(existing);
+  return new Promise(resolve => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve((window as unknown as { Razorpay?: RazorpayCheckout }).Razorpay ?? null);
+    script.onerror = () => { script.remove(); resolve(null); };
+    document.body.appendChild(script);
+  });
 }
 
 export function ProCheck({ children }: { children: string }) {

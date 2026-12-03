@@ -1,15 +1,21 @@
 export const PRICING = { monthly: 99, yearly: 899, trialDays: 14 } as const;
 
 /**
- * Flip to true once Razorpay checkout works. Until then, people whose trial ended keep access
- * (with a friendly banner) — we never lock someone out when there's no way to pay.
+ * Set NEXT_PUBLIC_PAYMENTS_LIVE=true (and redeploy) once Razorpay checkout works. Until then, people whose trial
+ * ended keep access (with a friendly banner) — we never lock someone out when there's no way to pay.
  */
-export const PAYMENTS_LIVE = false;
+export const PAYMENTS_LIVE = process.env.NEXT_PUBLIC_PAYMENTS_LIVE === "true";
 
 /** Marker set just before Google sign-in from a "start trial" button, so the trial starts automatically after login. */
 export const START_TRIAL_KEY = "ff-start-trial";
 
-export type SubscriptionRow = { plan: "trial" | "monthly" | "yearly"; status: "active" | "cancelled" | "expired" | "paused"; current_period_end: string; trial_started_at: string | null; paused_until?: string | null };
+export type SubscriptionRow = {
+  plan: "trial" | "monthly" | "yearly"; status: "active" | "cancelled" | "expired" | "paused"; current_period_end: string; trial_started_at: string | null; paused_until?: string | null;
+  /** Set when the plan is billed through Razorpay; such plans are cancelled via /api/subscribe/cancel, not the database functions. */
+  provider?: "razorpay" | null; provider_status?: string | null; provider_plan?: "monthly" | "yearly" | "founding" | null;
+};
+/** A Razorpay plan has been set up and its first charge is still scheduled (e.g. at the end of the trial). */
+export const paidPlanScheduled = (row: SubscriptionRow | null) => row?.provider === "razorpay" && row.provider_status === "authenticated" && row.status === "active";
 export type ProStatus = { state: "none" | "trial" | "paid" | "expired" | "paused"; daysLeft: number; endsAt: Date | null; trialUsed: boolean; pausedUntil?: Date | null };
 
 /** Pure status logic (testable): active until current_period_end; a cancelled plan keeps access until then. */
