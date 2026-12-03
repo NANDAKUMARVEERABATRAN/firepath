@@ -108,7 +108,8 @@ export default function DependentsPlanner({ userId, country, goals, loans, money
     for (const key of ["college", "wedding", "parent_health"] as MilestoneKey[]) { const v = costs[`${dep.id}:${key}`]; if (v !== undefined) edited[key] = Number(v || 0); }
     return milestonesFor(dep, country, new Date(), edited);
   }), [deps, country, costs]);
-  const planned = (m: Milestone) => goalLinks.some(g => g.dependent_id === m.dependentId && g.category === m.category);
+  // Only goals that still exist count (a goal deleted on this page frees its suggestion again).
+  const planned = (m: Milestone) => goalLinks.some(g => g.dependent_id === m.dependentId && g.category === m.category && goals.some(goal => goal.id === g.id));
 
   // What the dependents' goals still need beyond what's saved, for the illustrative cover check.
   const depGoalIds = new Set(goalLinks.filter(g => g.dependent_id).map(g => g.id));

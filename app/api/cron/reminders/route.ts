@@ -4,11 +4,13 @@ import webpush from "web-push";
 import { fetchMarket } from "@/lib/marketData";
 import { indiaToday, pickReminder } from "@/lib/reminders";
 import { getInvestmentStreak } from "@/lib/fireScore";
+import { getDailyStreak } from "@/lib/dailyStreak";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const DAY = 86400000;
+const IST_MS = 5.5 * 3600 * 1000;
 const daysSince = (iso: string | null | undefined) => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / DAY) : null);
 
 /**
@@ -37,10 +39,11 @@ export async function GET(request: Request) {
   let sent = 0, removed = 0;
   for (const [userId, devices] of byUser) {
     try {
-      const [checkins, accounts, log] = await Promise.all([
+      const [checkins, accounts, log, lessons] = await Promise.all([
         db.from("monthly_checkins").select("month_start, invested, auto_filled").eq("user_id", userId).order("month_start", { ascending: false }).limit(24),
         db.from("financial_accounts").select("kind, fire_treatment, updated_at, created_at").eq("user_id", userId),
         db.from("notification_log").select("kind, period").eq("user_id", userId).gte("sent_at", new Date(Date.now() - 400 * DAY).toISOString()),
+        db.from("lesson_completions").select("completed_at").eq("user_id", userId).gte("completed_at", new Date(Date.now() - 400 * DAY).toISOString()),
       ]);
       const rows = (checkins.data ?? []).filter(c => !c.auto_filled);
       const assets = (accounts.data ?? []).filter(a => a.kind === "asset");
@@ -53,6 +56,8 @@ export async function GET(request: Request) {
         daysSincePortfolioUpdate: assets.length ? daysSince(newest(assets)) : null,
         daysSinceLaterUpdate: later.length ? daysSince(newest(later)) : null,
         market: market ? { mood: market.mood, drawdown: market.drawdown } : null,
+        // Shift to India time so "today" and each lesson day match the person’s calendar (the server runs on UTC).
+        learning: (() => { const ist = (iso: string) => new Date(new Date(iso).getTime() + IST_MS).toISOString(); const d = getDailyStreak((lessons.data ?? []).map(l => ist(l.completed_at)), new Date(Date.now() + IST_MS)); return { streak: d.current, doneToday: d.doneToday }; })(),
         sent: new Set((log.data ?? []).map(l => `${l.kind}:${l.period}`)),
       });
       if (!reminder) continue;

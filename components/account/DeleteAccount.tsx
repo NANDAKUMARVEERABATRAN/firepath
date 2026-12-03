@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { LogIn, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { clearLocalData } from "@/lib/signOut";
 
 const CONFIRM_WORD = "DELETE";
 
@@ -39,9 +40,7 @@ export default function DeleteAccount({ standalone = false }: { standalone?: boo
       return;
     }
     await supabase.auth.signOut().catch(() => undefined);
-    try {
-      Object.keys(window.localStorage).filter(key => key.startsWith("ff-")).forEach(key => window.localStorage.removeItem(key));
-    } catch { /* storage unavailable */ }
+    clearLocalData();
     setDeleted(true);
     setBusy(false);
   }

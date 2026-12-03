@@ -7,6 +7,9 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import Celebration from "@/components/game/Celebration";
 import DailyLesson from "@/components/game/DailyLesson";
+import DailyStreakCard from "@/components/game/DailyStreakCard";
+import XpToast from "@/components/game/XpToast";
+import { getDailyStreak, milestoneReached } from "@/lib/dailyStreak";
 import FireSlider from "@/components/game/FireSlider";
 import ProgressHistory from "@/components/game/ProgressHistory";
 import StepUpPlan from "@/components/game/StepUpPlan";
@@ -47,6 +50,8 @@ export default function JourneyPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [firstName, setFirstName] = useState("");
   const [reload, setReload] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+  const hideToast = useCallback(() => setToast(null), []);
   const [family, setFamily] = useState<Household | null>(null);
   const [pendingFamilyInvite, setPendingFamilyInvite] = useState(false);
   useEffect(() => { try { setPendingFamilyInvite(Boolean(window.localStorage.getItem(FAMILY_JOIN_KEY))); } catch { /* storage unavailable */ } }, []);
@@ -199,8 +204,17 @@ export default function JourneyPage() {
     if (already) return;
     const { error } = await supabase.from("lesson_completions").upsert({ user_id: state.userId, lesson_id: lessonId, answered_correctly: correct }, { onConflict: "user_id,lesson_id", ignoreDuplicates: true });
     if (error) { setMessage(`Lesson not saved: ${error.message}. Run the goals & lessons migration in Supabase.`); return; }
-    setState(current => current ? { ...current, lessons: [...current.lessons, { lesson_id: lessonId, answered_correctly: correct, completed_at: new Date().toISOString() }] } : current);
+    const now = new Date().toISOString();
+    const before = getDailyStreak(state.lessons.map(l => l.completed_at));
+    const after = getDailyStreak([...state.lessons.map(l => l.completed_at), now]);
+    setState(current => current ? { ...current, lessons: [...current.lessons, { lesson_id: lessonId, answered_correctly: correct, completed_at: now }] } : current);
+    // Instant reward: XP toast, and a celebration when today’s lesson reaches a streak milestone.
+    const streakBonus = after.best > before.best && after.best <= 100 ? 5 : 0;
+    setToast(`+${30 + (correct ? 20 : 0) + streakBonus} XP${!before.doneToday ? ` · 🔥 ${after.current}-day streak` : ""}`);
+    const milestone = !before.doneToday ? milestoneReached(after.current) : null;
+    if (milestone) setCelebrate({ title: `🔥 ${milestone}-day streak!`, detail: milestone >= 30 ? "A month of learning every single day. This is how money habits become who you are." : "Small daily lessons compound, just like your investments. Keep the flame going tomorrow." });
   }, [state]);
+  const dailyStreak = useMemo(() => getDailyStreak(state?.lessons.map(l => l.completed_at) ?? []), [state?.lessons]);
 
   const money = (value: number) => formatMoney(value, game?.profile.currency ?? "INR");
 
@@ -238,6 +252,7 @@ export default function JourneyPage() {
 
   return <><Header /><main className="journey-page container">
     {celebrate && <Celebration title={celebrate.title} detail={celebrate.detail} onClose={() => setCelebrate(null)} />}
+    {toast && <XpToast text={toast} onDone={hideToast} />}
     {loading ? <p className="profile-status">Loading your journey…</p> : message === "signin" ? (
       <section className="journey-welcome">
         <p className="eyebrow"><Rocket size={14} /> YOUR FIRE GAME</p>
@@ -259,6 +274,8 @@ export default function JourneyPage() {
       {message && message !== "signin" && <p className="profile-status" role="status">{message}</p>}
 
       <div className="journey-greeting"><h1>{greeting()}{firstName ? `, ${firstName}` : ""} 👋</h1><p>{game.current ? <>Today’s focus: <b>{game.current.title}</b></> : "Fat FIRE reached. Keep it that way."}</p></div>
+
+      <DailyStreakCard streak={dailyStreak} />
 
       <QuickLog compact onSaved={() => { setLoading(true); setReload(value => value + 1); }} />
 

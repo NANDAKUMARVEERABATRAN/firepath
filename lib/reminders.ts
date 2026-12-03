@@ -12,6 +12,7 @@ export type ReminderInput = {
   daysSinceLaterUpdate: number | null;     // EPF/PPF/NPS items; null = none
   market: { mood: MarketMood; drawdown: number } | null;
   sent: Set<string>;                    // already sent: `${kind}:${period}`
+  learning?: { streak: number; doneToday: boolean }; // daily lesson streak (lib/dailyStreak.ts)
 };
 
 export type Reminder = { kind: string; period: string; title: string; body: string; url: string };
@@ -47,6 +48,11 @@ export function pickReminder(i: ReminderInput): Reminder | null {
   if (month === 3 && day >= 10 && day <= 12) candidates.push({ kind: "tax-ltcg", period: String(year), title: "Book ₹1.25 lakh of tax-free gains", body: "Before 31 March: harvest long-term equity gains tax-free. See how much in the tax planner.", url: "/tax" });
   // 6. Year-end recap.
   if (month === 12 && day >= 28) candidates.push({ kind: "recap", period: String(year), title: `Your ${year} FIRE recap is ready 🎉`, body: "How much you invested, your best month and how far you moved towards freedom.", url: "/recap" });
+
+  // 7. Daily learning streak (lowest priority): only for a streak of 2+ days not yet continued today.
+  if (i.learning && i.learning.streak >= 2 && !i.learning.doneToday) {
+    candidates.push({ kind: "learn-streak", period: `${ym}-${String(day).padStart(2, "0")}`, title: `Keep your ${i.learning.streak}-day streak 🔥`, body: "Today’s 2-minute money lesson is ready. One question, +50 XP.", url: "/journey#lesson" });
+  }
 
   return candidates.find(c => !i.sent.has(`${c.kind}:${c.period}`)) ?? null;
 }

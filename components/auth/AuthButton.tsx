@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { LogIn, LogOut } from "lucide-react";
 import { START_TRIAL_KEY } from "@/lib/subscription";
+import { signOutEverywhereOnDevice } from "@/lib/signOut";
 
 export default function AuthButton() {
   const [loading, setLoading] = useState(false);
@@ -56,8 +57,8 @@ export default function AuthButton() {
     const supabase = createClient();
     if (!supabase) return;
     setLoading(true);
-    const { error } = await supabase.auth.signOut();
-    if (error) setMessage(error.message);
+    const error = await signOutEverywhereOnDevice(supabase); // also clears this device’s data and reminders
+    if (error) setMessage(error);
     setLoading(false);
   }
 

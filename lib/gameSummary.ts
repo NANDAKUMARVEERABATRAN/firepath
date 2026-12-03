@@ -5,6 +5,7 @@ import { getFreedomMetrics, getFreedomPath, getRank, getXp, type PathLevel, type
 import { analyzeGoal } from "./goals.ts";
 import { getProgressSummary } from "./progress.ts";
 import { principlesInAction } from "./bookCoach.ts";
+import { getDailyStreak } from "./dailyStreak.ts";
 import type { ShareData } from "./household.ts";
 
 /**
@@ -39,6 +40,7 @@ export function xpInputFor(state: FinancialState, profile: FinancialProfile, pat
       definedEnough: Boolean(state.plan.retirement_expenses || state.why.dreamAge),
     }).filter(p => p.earned).length,
     familyMonths,
+    learningStreakBest: getDailyStreak(state.lessons.map(l => l.completed_at)).best,
   };
 }
 
