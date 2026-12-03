@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import NetWorthEquation from "@/components/portfolio/NetWorthEquation";
 import { ArrowUpRight, Award, Flame, TrendingUp } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getActionSteps, getBadges, getFireScore, getInvestmentStreak, type FinancialProfile } from "@/lib/fireScore";
@@ -11,6 +12,7 @@ import { countryFromCurrency, formatCountryMoney } from "@/lib/country";
 import PrincipleScoreImpact from "@/components/dashboard/PrincipleScoreImpact";
 
 export default function DashboardPage() {
+  const [homeLoan, setHomeLoan] = useState(0);
   const [profile, setProfile] = useState<FinancialProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -59,6 +61,7 @@ export default function DashboardPage() {
               const investableAssets = assets.filter(row => row.fire_treatment === "available" && !row.goal_id); // goal money isn't FIRE money
               const laterAssets = assets.filter(row => row.fire_treatment === "later");
               const debts = records.filter(row => row.kind === "liability");
+              setHomeLoan(debts.filter(row => row.category === "home_loan").reduce((sum, row) => sum + Number(row.current_value), 0));
               setProfile({
                 ...baseProfile,
                 assets: assets.length ? assets.reduce((sum, row) => sum + Number(row.current_value), 0) : baseProfile.assets,
@@ -133,7 +136,8 @@ export default function DashboardPage() {
             <div className="score-stat"><span>Estimated net worth</span><strong>{formatMoney(score.netWorth)}</strong></div>
           </section>
           <Link href="/journey" className="journey-teaser"><span>🔥</span><div><strong>Play your FIRE journey</strong><small>See your rank, XP, current level, freedom date and today’s book lesson.</small></div><ArrowUpRight size={18} /></Link>
-          <section className="account-totals dashboard-portfolio"><div><span>FIRE-accessible funds</span><small>Used for FIRE progress</small><strong>{formatMoney(profile.investableAssets ?? profile.assets)}</strong></div><div><span>Later-access retirement</span><small>NPS / PF and similar assets</small><strong>{formatMoney(profile.laterRetirementAssets ?? 0)}</strong></div><div><span>Overall assets</span><small>Includes home, vehicle and other property</small><strong>{formatMoney(profile.assets)}</strong></div></section>
+          <section className="account-totals dashboard-portfolio"><div><span>FIRE-accessible funds</span><small>Used for FIRE progress</small><strong>{formatMoney(profile.investableAssets ?? profile.assets)}</strong></div><div><span>Later-access retirement</span><small>NPS / PF and similar assets</small><strong>{formatMoney(profile.laterRetirementAssets ?? 0)}</strong></div></section>
+          <NetWorthEquation assets={profile.assets} loans={profile.liabilities} homeLoan={homeLoan} money={formatMoney} loansHref="/accounts" />
           {!profile.fireSplitComplete && <p className="account-source-note">Your saved profile has not been split into FIRE-accessible and later-access assets yet. The score currently uses your overall profile asset estimate. <Link href="/profile">Classify your portfolio in your profile</Link>.</p>}
           <section className="quick-updates"><div className="quick-updates-heading"><p className="eyebrow">QUICK UPDATES</p><span>Keep your plan current in a few clicks.</span></div><div className="quick-update-grid"><Link href="/month" className="quick-update-card"><span>MONTHLY</span><strong>Log this month</strong><small>Income, expenses, investing</small><ArrowUpRight size={16} /></Link><Link href="/month" className="quick-update-card"><span>BUDGET</span><strong>Update budget</strong><small>Targets and spending</small><ArrowUpRight size={16} /></Link><Link href="/accounts" className="quick-update-card"><span>PORTFOLIO</span><strong>Update assets & loans</strong><small>Balances and FIRE access</small><ArrowUpRight size={16} /></Link><Link href="/profile" className="quick-update-card"><span>PROFILE</span><strong>Update your numbers</strong><small>Income, funds, protection</small><ArrowUpRight size={16} /></Link></div></section>
           <section className="score-panel">

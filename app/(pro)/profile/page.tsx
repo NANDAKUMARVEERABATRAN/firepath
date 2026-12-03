@@ -265,13 +265,14 @@ export default function ProfilePage() {
   }
 
   const income = num(profile.monthly_income) + num(profile.monthly_salary_pf) + num(profile.monthly_salary_pension), expenses = num(profile.monthly_expenses);
+  const typedAssets = num(profile.emergency_fund) + num(profile.fire_accessible_assets) + num(profile.later_retirement_assets) + num(profile.other_assets);
+  const owned = portfolio?.hasAssets ? portfolio.totalAssets : typedAssets;
+  const owed = portfolio?.hasLoans ? portfolio.totalLiabilities : num(profile.liabilities);
   const summary = {
     savingsRate: income ? Math.round((income - expenses) / income * 100) : 0,
     emergencyMonths: expenses ? num(profile.emergency_fund) / expenses : 0,
     fireNumber: expenses * 12 / 0.035,
-    netWorth: portfolio?.hasAssets || portfolio?.hasLoans
-      ? (portfolio.hasAssets ? portfolio.totalAssets : num(profile.emergency_fund) + num(profile.fire_accessible_assets) + num(profile.later_retirement_assets) + num(profile.other_assets)) - (portfolio.hasLoans ? portfolio.totalLiabilities : num(profile.liabilities))
-      : num(profile.emergency_fund) + num(profile.fire_accessible_assets) + num(profile.later_retirement_assets) + num(profile.other_assets) - num(profile.liabilities),
+    netWorth: owned - owed, // everything owned (portfolio items if added, else profile answers) minus loans
   };
   const answerText = (q: Question) => q.kind === "country" ? `${getCountry(CUR).flag} ${getCountry(CUR).name}` : q.kind === "reasons" ? (profile.fire_reasons.length ? fireReasons.filter(r => profile.fire_reasons.includes(r.id)).map(r => r.emoji).join(" ") : "Not set") : q.kind === "note" ? (profile.fire_why_note ? `“${profile.fire_why_note.slice(0, 28)}${profile.fire_why_note.length > 28 ? "…" : ""}”` : "—") : q.kind === "dreamAge" ? (profile.dream_age ? `Age ${profile.dream_age}` : "—") : q.kind === "age" ? (profile.age ? `${profile.age} years` : "—") : q.kind === "yesno" ? (profile[q.key] ? q.yes : q.no) : profile[q.key] === "" ? "—" : num(profile[q.key]) === 0 ? (q.chips?.find(c => c.value === 0)?.label ?? "₹0") : `${rupees(num(profile[q.key]))}`;
 
@@ -333,7 +334,7 @@ export default function ProfilePage() {
         <div className="qn-summary">
           <div><span>You save</span><strong>{summary.savingsRate}%</strong><small>of income</small></div>
           <div><span>Safety net</span><strong>{summary.emergencyMonths.toFixed(1)}</strong><small>months covered</small></div>
-          <div><span>Net worth</span><strong>{cash(summary.netWorth)}</strong><small>{amountInWords(Math.abs(summary.netWorth), CUR)}</small></div>
+          <div><span>Net worth</span><strong>{cash(summary.netWorth)}</strong><small>{owed > 0 ? `${cash(owned)} owned − ${cash(owed)} loans` : amountInWords(Math.abs(summary.netWorth), CUR)}</small></div>
           <div><span>FIRE number</span><strong>{amountInWords(summary.fireNumber, CUR) || "—"}</strong><small>25–30× yearly spending</small></div>
         </div>
         {sections.map(section => <div className="qn-group" key={section}>

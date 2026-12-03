@@ -14,6 +14,7 @@ import { goalCategories } from "@/lib/goals";
 import { useCountry } from "@/lib/useCountry";
 import { shortCountryMoney, type CountryCode } from "@/lib/country";
 import { bucketOf, duplicateGroups, existingSameItem, getNetWorthBreakdown, sameTypeItems, propertyTreatment, type Bucket, propertyUseLabels, type FireTreatment, type PropertyUse } from "@/lib/netWorth";
+import NetWorthEquation from "@/components/portfolio/NetWorthEquation";
 
 type Kind = "asset" | "liability";
 type Category = "cash" | "investment" | "property" | "vehicle" | "home_loan" | "vehicle_loan" | "education_loan" | "personal_loan" | "gold_loan" | "credit_card" | "other";
@@ -237,7 +238,8 @@ export default function AccountsPage() {
   return <><Header /><main className="accounts-page container">
     <div className="profile-heading"><p className="eyebrow"><Landmark size={14} /> YOUR BALANCE SHEET</p><h1>Assets and loans.</h1><p>Track each item to make your net worth and debt score more useful. Enter amounts in {currency}.</p></div>
     {!loading && !signedIn ? <section className="profile-card"><p>Sign in to manage your financial records.</p><Link href="/" className="button button-primary">Return home to sign in</Link></section> : loading ? <p className="profile-status">Loading financial records…</p> : <>
-      <section className="account-totals portfolio-totals"><div><span>💼 Overall portfolio</span><small>Everything you own</small><strong>{money(effectiveAssets)}</strong></div><div className="fire-total"><span>🔥 FIRE portfolio</span><small>Counts toward financial freedom</small><strong>{money(effectiveFire)}</strong></div><div><span>🎯 Set aside for goals</span><small>House, kids, trips — not FIRE</small><strong>{money(breakdown.goalMoney)}</strong></div><div><span>Net worth</span><small>Everything you own minus loans</small><strong>{money(effectiveAssets - effectiveLiabilities)}</strong></div></section>
+      <NetWorthEquation assets={effectiveAssets} loans={effectiveLiabilities} homeLoan={liabilityCount ? breakdown.homeLoan : 0} money={money} />
+      <section className="account-totals portfolio-totals nw-parts"><div className="fire-total"><span>🔥 FIRE portfolio</span><small>Counts toward financial freedom</small><strong>{money(effectiveFire)}</strong></div><div><span>🎯 Set aside for goals</span><small>House, kids, trips — not FIRE</small><strong>{money(breakdown.goalMoney)}</strong></div></section>
       {dupes.length > 0 && <section className="dup-warning" role="alert">
         <strong>⚠️ Some items are counted more than once</strong>
         {dupes.map(g => <div key={g[0].id} className="dup-row">
