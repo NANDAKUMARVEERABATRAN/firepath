@@ -13,6 +13,8 @@ import { formatMoney, loadFinancialState, type AccountRow } from "@/lib/financia
 import { analyzeGoal, applyLinkedSavings, goalCategories, monthsBetween, sideGoalCategories, statusLabel, type Goal, type GoalCategory } from "@/lib/goals";
 import { getFreedomMetrics, type FreedomMetrics } from "@/lib/freedomPath";
 import StepFlow, { MoneyInput, type Step } from "@/components/forms/StepFlow";
+import DependentsPlanner from "@/components/goals/DependentsPlanner";
+import { countryFromCurrency } from "@/lib/country";
 
 type Draft = { name: string; category: GoalCategory; target_amount: string; target_date: string; saved_amount: string; monthly_contribution: string; expected_return: string; inflation_rate: string };
 
@@ -240,6 +242,9 @@ export default function GoalsPage() {
       {linked.monthlyInvestment > 0 && active.length > 0 && <p className="account-source-note goals-link">🔗 You invest {money(linked.monthlyInvestment)}/month (from your profile). {freeForFire >= 0 ? <>{money(totals.monthlyNow)} goes to these goals, leaving <b>{money(freeForFire)}/month for FIRE</b>.</> : <>Your goals need {money(-freeForFire)}/month more than you currently invest — raise your SIP or adjust a goal.</>}</p>}
 
       {wizard && <div className="goal-wizard"><StepFlow steps={wizardSteps} startAt={wizard.startAt} finishLabel="Create goal (+50 XP)" onFinish={() => void saveGoal()} saving={saving} footer={<button type="button" className="qn-cancel" onClick={() => setWizard(null)}>Cancel</button>} /></div>}
+
+      {!showForm && !wizard && <DependentsPlanner userId={userId} country={countryFromCurrency(currency)} goals={applyLinkedSavings(goals, accounts)} loans={accounts.filter(a => a.kind === "liability").reduce((sum, a) => sum + a.current_value, 0)} money={money}
+        onGoalAdded={saved => { setGoals(current => [...current, saved].sort((a, b) => a.target_date.localeCompare(b.target_date))); setCelebrate({ title: `New goal: ${saved.name} 🎯`, detail: "+50 XP. Saved separately from your FIRE money, so freedom and family goals both stay on track." }); }} />}
 
       {!showForm && !wizard && <section className="goal-presets"><strong>Quick start:</strong>{(currency === "AED" ? uaePresets : presets).map(preset => <button key={preset.label} type="button" className="preset-chip" onClick={() => openForm(undefined, preset.draft)}>{preset.label}</button>)}<button type="button" className="button button-primary" onClick={() => openForm()}><Plus size={16} /> Custom goal</button></section>}
 

@@ -845,3 +845,23 @@ button.tm-limit{border:0;padding:0;cursor:pointer;text-align:left;width:100%;fon
 .family-members em{font-style:normal;font-size:11px;font-weight:800;color:var(--green)}.family-members em.todo{color:#b07d10}
 .family-members p{margin:0;font-size:12px;color:#526273;line-height:1.5}.family-members small{font-size:11px;color:#718091;display:inline-flex;align-items:center;gap:4px}
 @media (max-width:700px){.family-numbers{grid-template-columns:1fr 1fr}}
+
+/* Children & dependents (optional, on Goals) */
+.dependents-off{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#fff;border:1px dashed #cfdbe0;border-radius:16px;padding:14px 18px;margin:0 0 16px}
+.dependents-off>span{font-size:28px}.dependents-off>div{flex:1;min-width:220px;display:flex;flex-direction:column;gap:3px}.dependents-off strong{color:var(--navy);font-size:15px}.dependents-off small{font-size:12px;color:#647487;line-height:1.5}
+.dependents-off .profile-status{flex-basis:100%;margin:0}
+.dependents-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 16px}
+.dependents-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.dependents-head h2{display:flex;align-items:center;gap:8px;font-family:Manrope,sans-serif;color:var(--navy);font-size:18px;margin:0}
+.dependents-head .text-link,.milestone-actions .text-link{margin:0;background:none;border:0;cursor:pointer;color:#8896a3;font-size:12px}
+.dependents-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:14px}
+.dependent{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.dependent header{display:flex;align-items:center;gap:8px}.dependent header strong{color:var(--navy);font-size:15px}.dependent header small{color:#718091;font-size:12px;margin-right:auto}
+.milestone{background:#f7f9fb;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}.milestone.done{background:#f3faf6}
+.milestone-top{display:flex;justify-content:space-between;gap:8px}.milestone-top strong{color:var(--navy);font-size:14px}.milestone-top span{font-size:12px;color:#647487}
+.milestone small{font-size:12px;color:#526273;line-height:1.5}
+.milestone-cost{display:flex;align-items:center;gap:8px;font-size:12px;color:#647487;font-weight:600}.milestone-cost input{flex:1;min-width:0;border:1px solid #dce5e8;border-radius:8px;padding:8px 10px;font-size:14px;color:var(--ink)}
+.milestone-actions{display:flex;align-items:center;gap:12px}.milestone-actions .button{padding:8px 14px;font-size:13px}
+.dependent-add{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.dependent-add input,.dependent-add select{border:1px solid #dce5e8;border-radius:10px;padding:10px 12px;font-size:14px;color:var(--ink);background:#fff;min-width:0}
+.dependent-add input:first-of-type{flex:1 1 160px}.dependent-add input:last-of-type{flex:0 1 150px}
+.cover-check{margin-top:16px;background:#fff8e6;border:1px solid #ffe3a3;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.cover-check strong{display:flex;align-items:center;gap:6px;color:var(--navy)}.cover-check p{margin:0;font-size:13px;color:#526273;line-height:1.6}.cover-check small{font-size:11px;color:#8896a3}
