@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { REFERRAL_KEY } from "@/lib/subscription";
+import { FAMILY_JOIN_KEY } from "@/lib/household";
 import { usePathname } from "next/navigation";
 import { Flame, Menu, PiggyBank, Plus, TrendingUp, UserRound, Wallet, X } from "lucide-react";
 import AuthButton from "@/components/auth/AuthButton";
@@ -23,7 +24,7 @@ const HUBS = [
     { href: "/accounts", label: "Portfolio" }, { href: "/goals", label: "Goals" }, { href: "/plan", label: "FIRE plan" },
   ] },
   { id: "me", label: "Me", icon: UserRound, href: "/profile", pages: [
-    { href: "/profile", label: "Profile" }, { href: "/invite", label: "Invite friends" }, { href: "/feedback", label: "Ideas & rewards" }, { href: "/account", label: "Subscription" }, { href: "/pricing", label: "Pro plan" },
+    { href: "/profile", label: "Profile" }, { href: "/family", label: "Family FIRE" }, { href: "/invite", label: "Invite friends" }, { href: "/feedback", label: "Ideas & rewards" }, { href: "/account", label: "Subscription" }, { href: "/pricing", label: "Pro plan" },
   ] },
 ];
 const HUB_HINTS: Record<string, string> = { home: "Your progress, score and lessons", money: "This month, trends and saving", wealth: "What you own, your goals and FIRE plan", me: "Profile, rewards and subscription" };
@@ -39,6 +40,9 @@ export default function Header() {
   useEffect(() => {
     const ref = new URLSearchParams(window.location.search).get("ref");
     if (ref && /^[A-Za-z0-9]{6}$/.test(ref)) { try { window.localStorage.setItem(REFERRAL_KEY, ref.toUpperCase()); } catch { /* storage unavailable */ } }
+    // A family invite (?join=CODE) survives sign-in and the trial screen; /family and Home pick it up.
+    const join = new URLSearchParams(window.location.search).get("join");
+    if (join && /^[A-Za-z0-9]{8}$/.test(join)) { try { window.localStorage.setItem(FAMILY_JOIN_KEY, join.toUpperCase()); } catch { /* storage unavailable */ } }
   }, []);
 
   return (

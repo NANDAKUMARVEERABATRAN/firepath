@@ -824,3 +824,24 @@ button.tm-limit{border:0;padding:0;cursor:pointer;text-align:left;width:100%;fon
 .recap-big{text-align:center;padding:24px;border-radius:20px;background:linear-gradient(135deg,#142b45,#1c4a5e 65%,#159b72);color:#fff;margin-bottom:14px}.recap-big span{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;opacity:.8;text-transform:uppercase}.recap-big strong{display:block;font-family:Manrope,sans-serif;font-size:clamp(30px,6vw,46px);margin:6px 0}.recap-big small{font-size:14px;opacity:.9}
 .recap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.recap-grid>div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}.recap-grid span{display:block;font-size:12px;color:#5b6770}.recap-grid strong{display:block;font-family:Manrope,sans-serif;font-size:22px;color:var(--navy);margin:4px 0 2px}.recap-grid small{font-size:12px;color:#8896a3}
 .recap-next,.recap-empty,.recap-share{max-width:900px;margin-left:auto;margin-right:auto}.recap-next ul{margin:0;padding-left:0;list-style:none;display:grid;gap:10px;font-size:14px;line-height:1.55;color:#41505c}
+
+/* Family FIRE */
+.family-page .invite-card strong{font-family:Manrope,sans-serif;color:var(--navy);font-size:17px}.family-page .invite-card small{font-size:12px;color:#647487;line-height:1.55}
+.family-page .invite-card .text-link{display:inline-flex;align-items:center;gap:4px;margin:0;background:none;border:0;cursor:pointer;padding:0;font-size:12px}
+.family-join{border:2px solid var(--green)}
+.family-code-input{flex:1;border:0;background:transparent;font-size:16px;font-weight:700;letter-spacing:2px;color:var(--navy);min-width:0}.family-code-input:focus{outline:none}
+.family-hero{background:var(--navy);color:#fff;border-radius:20px;padding:24px;margin-bottom:14px;box-shadow:0 18px 50px #142b451c}
+.family-hero .eyebrow{color:#a8c8bc}.family-hero>p{color:#c0ced5;font-size:14px;line-height:1.6;margin:6px 0 0}
+.family-year{display:block;font-family:Manrope,sans-serif;font-size:clamp(36px,6vw,52px);letter-spacing:-1.5px;color:#55d6a6;line-height:1.1}
+.family-hero .score-track{background:#ffffff22;margin:16px 0}.family-hero .score-track span{background:linear-gradient(90deg,#55d6a6,#ffe08a)}
+.family-numbers{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.family-numbers div{background:#ffffff10;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:3px}
+.family-numbers span{font-size:11px;color:#b5c7d2}.family-numbers strong{font-family:Manrope,sans-serif;font-size:18px}.family-numbers small{font-size:10px;color:#9fb2bd}
+.family-mode .qn-choice{font-size:14px;padding:12px 14px}.family-page .tm-card{margin-bottom:14px}
+.family-page .tm-card h2{display:flex;align-items:center;gap:8px}
+.family-page .tm-hint .text-link{margin:0;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:var(--green);font-weight:700}
+.family-members{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}
+.family-members article{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px}.family-members article.me{background:#f3faf6;border-color:#cde9db}
+.family-members header{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.family-members header strong{color:var(--navy);font-size:14px}
+.family-members em{font-style:normal;font-size:11px;font-weight:800;color:var(--green)}.family-members em.todo{color:#b07d10}
+.family-members p{margin:0;font-size:12px;color:#526273;line-height:1.5}.family-members small{font-size:11px;color:#718091;display:inline-flex;align-items:center;gap:4px}
+@media (max-width:700px){.family-numbers{grid-template-columns:1fr 1fr}}

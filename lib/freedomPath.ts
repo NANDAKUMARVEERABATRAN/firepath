@@ -212,6 +212,7 @@ export type XpInput = {
   whySet?: boolean; // answered "why do you want financial freedom?"
   leaksPlugged?: number; // spending leaks in the "Save more" pledge
   principlesApplied?: number; // book ideas put into practice (lib/bookCoach.ts)
+  familyMonths?: number; // months in the last year when every family member logged (lib/household.ts)
 };
 
 export type XpBreakdown = { label: string; xp: number }[];
@@ -229,6 +230,7 @@ export function getXp(input: XpInput): { total: number; breakdown: XpBreakdown }
     ...(input.whySet ? [{ label: "Found your why", xp: 100 }] : []),
     ...(input.leaksPlugged ? [{ label: "Spending leaks plugged", xp: Math.min(10, input.leaksPlugged) * 40 }] : []),
     ...(input.principlesApplied ? [{ label: "Book principles in action", xp: input.principlesApplied * 60 }] : []),
+    ...(input.familyMonths ? [{ label: "Family months (everyone logged)", xp: Math.min(12, input.familyMonths) * 50 }] : []),
   ];
   return { total: breakdown.reduce((sum, item) => sum + item.xp, 0), breakdown };
 }

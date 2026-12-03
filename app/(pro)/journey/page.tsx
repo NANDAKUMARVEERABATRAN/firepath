@@ -16,6 +16,8 @@ import { getMilestones } from "@/lib/milestones";
 import QuickSetup from "@/components/game/QuickSetup";
 import QuickLog from "@/components/forms/QuickLog";
 import { createClient } from "@/lib/supabase/client";
+import { xpInputFor, shareFromState } from "@/lib/gameSummary";
+import { FAMILY_JOIN_KEY, familyMonths, familyStreak, loadHousehold, publishShare, type Household } from "@/lib/household";
 import { loadFinancialState, formatMoney, getPortfolioMix, type FinancialState } from "@/lib/financialState";
 import { getBadges, getFireScore, getInvestmentStreak, targetExpenses, totalIncome } from "@/lib/fireScore";
 import { getCurrentLevel, getFreedomMetrics, getFreedomPath, getMotivation, getRank, getXp, PATH_LEVELS, RANKS, sipForYears } from "@/lib/freedomPath";
@@ -45,6 +47,10 @@ export default function JourneyPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [firstName, setFirstName] = useState("");
   const [reload, setReload] = useState(0);
+  const [family, setFamily] = useState<Household | null>(null);
+  const [pendingFamilyInvite, setPendingFamilyInvite] = useState(false);
+  useEffect(() => { try { setPendingFamilyInvite(Boolean(window.localStorage.getItem(FAMILY_JOIN_KEY))); } catch { /* storage unavailable */ } }, []);
+  const familyXpMonths = useMemo(() => (family ? familyMonths(family.members) : 0), [family]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -56,8 +62,8 @@ export default function JourneyPage() {
         if (!session?.user) { if (active) setMessage("signin"); return; }
         const meta = session.user.user_metadata ?? {};
         if (active) { setUserId(session.user.id); setFirstName(String(meta.full_name ?? meta.name ?? "").split(" ")[0]); }
-        const loaded = await loadFinancialState(supabase, session.user.id);
-        if (active) setState(loaded);
+        const [loaded, household] = await Promise.all([loadFinancialState(supabase, session.user.id), loadHousehold(supabase, session.user.id).catch(() => null)]);
+        if (active) { setState(loaded); setFamily(household); }
       } catch (error) {
         if (active) setMessage(error instanceof Error ? error.message : "Could not load your journey.");
       } finally { if (active) setLoading(false); }
@@ -77,27 +83,13 @@ export default function JourneyPage() {
     const activeGoals = state.goals.filter(goal => !goal.completed_at);
     const analyses = state.goals.map(goal => ({ goal, analysis: analyzeGoal(goal) }));
     const goalProgress = activeGoals.length ? analyses.filter(item => !item.goal.completed_at).reduce((sum, item) => sum + item.analysis.progress, 0) / activeGoals.length : 0;
-    const xp = getXp({
-      levelsCleared: path.filter(level => level.cleared).length,
-      badgesEarned: badges.filter(badge => badge.earned).length,
-      checkins: state.checkins.filter(c => !c.auto_filled).length, // auto-filled months earn no XP until confirmed
-      investmentStreak: streak,
-      lessonsCompleted: state.lessons.length,
-      lessonsCorrect: state.lessons.filter(lesson => lesson.answered_correctly).length,
-      goalsCreated: state.goals.length,
-      goalsCompleted: state.goals.filter(goal => goal.completed_at).length,
-      goalProgressPercent: goalProgress,
-      whySet: state.why.reasons.length > 0,
-      leaksPlugged: Object.keys(state.cutPlan?.items ?? {}).length,
-      // Book ideas put into practice (same rules as the Principles card below).
-      principlesApplied: principlesInAction({ streak, savingsRates: state.checkins.map(r => { const e = r.income + r.salary_savings; return e > 0 ? ((e - r.expenses) / e) * 100 : 0; }), emergencyMonths: getFireScore(profile).emergencyMonths, highInterestDebt: profile.highInterestDebt ?? 0, hasInvestments: state.accounts.some(a => a.kind === "asset" && a.category === "investment") || (profile.investableAssets ?? 0) > 0, protectedCover: Boolean(profile.has_health_insurance && (profile.health_cover_amount ?? 0) > 0 && (!profile.has_dependents || (profile.has_term_insurance && (profile.term_cover_amount ?? 0) > 0))), leaksPlugged: Object.keys(state.cutPlan?.items ?? {}).length, definedEnough: Boolean(state.plan.retirement_expenses || state.why.dreamAge) }).filter(p => p.earned).length,
-    });
+    const xp = getXp(xpInputFor(state, profile, path, badges.filter(badge => badge.earned).length, streak, familyXpMonths));
     const rank = getRank(xp.total);
     const metrics = getFreedomMetrics(profile, options);
     const score = getFireScore(profile);
     const rate = savingsRate(totalIncome(profile), profile.monthly_expenses);
     return { profile, path, current, streak, badges, analyses, xp, rank, metrics, score, rate, motivation: getMotivation(metrics, current, streak), mix: getPortfolioMix(state.accounts) };
-  }, [state]);
+  }, [state, familyXpMonths]);
 
   // Save this month's progress point (once per visit) so the history chart keeps growing.
   const [snapshotSaved, setSnapshotSaved] = useState(false);
@@ -108,9 +100,15 @@ export default function JourneyPage() {
     if (!supabase) return;
     const point = { net_worth: game.score.netWorth, fire_portfolio: Math.max(0, game.profile.investableAssets ?? game.profile.assets), fire_target: game.metrics.fireTarget, fire_progress: game.metrics.fireProgress, fire_score: game.score.score, currency: game.profile.currency };
     void saveSnapshot(supabase, state.userId, point);
+    // Family FIRE: refresh what my family sees (amounts only if I chose to share them).
+    if (family) {
+      const mine = family.members.find(m => m.user_id === state.userId);
+      const share = shareFromState(state, mine?.share_amounts !== false, familyXpMonths);
+      if (share) void publishShare(supabase, state.userId, family.id, share);
+    }
     const month = monthStartOf();
     setState(current => current ? { ...current, snapshots: [...current.snapshots.filter(s => s.month_start !== month), { month_start: month, ...point }] } : current);
-  }, [game, state, snapshotSaved]);
+  }, [game, state, snapshotSaved, family, familyXpMonths]);
 
   // Celebrate when the player reaches a new rank (remembered per browser).
   useEffect(() => {
@@ -358,6 +356,16 @@ export default function JourneyPage() {
 
       {state && <ProgressHistory snapshots={state.snapshots} />}
       {state && state.checkins.length >= 2 && <a href="/trends" className="saver-strip tone-ok trends-link"><span className="saver-strip-emoji">📊</span><div><small>MONEY TRENDS</small><strong>See where your money went, month after month</strong><span>Savings rate, spending vs investing, and your best months.</span></div></a>}
+
+      {state && (() => {
+        // Family FIRE strip: streak + who still has to log this month, or an invite to plan together.
+        if (!family || family.members.length < 2) return <a href="/family" className="saver-strip tone-ok family-strip"><span className="saver-strip-emoji">👨‍👩‍👧</span><div><small>FAMILY FIRE</small><strong>{family ? "Invite your partner to your family plan" : pendingFamilyInvite ? "You’ve been invited to a family plan: join now" : "Plan freedom for your family, together"}</strong><span>One family freedom number and date, a shared monthly streak, and +50 XP for every month you all log.</span></div></a>;
+        const month = monthStartOf();
+        const loggedMe = state.checkins.some(c => c.month_start === month && !c.auto_filled);
+        const waiting = family.members.filter(m => (m.user_id === state.userId ? !loggedMe : !(m.data?.loggedMonths ?? []).includes(month))).map(m => (m.user_id === state.userId ? "you" : m.display_name || "a member"));
+        const streak = familyStreak(family.members.map(m => (m.user_id === state.userId && m.data ? { data: { ...m.data, loggedMonths: loggedMe ? [month, ...m.data.loggedMonths] : m.data.loggedMonths } } : m)));
+        return <a href="/family" className={`saver-strip family-strip ${waiting.length ? "tone-warn" : "tone-ok"}`}><span className="saver-strip-emoji">{streak >= 3 ? "🔥" : "👨‍👩‍👧"}</span><div><small>FAMILY FIRE{streak ? ` · ${streak}-MONTH FAMILY STREAK` : ""}</small><strong>{waiting.length ? `Waiting on ${waiting.join(" & ")} to log this month` : "Everyone logged this month 🎉"}</strong><span>See your family’s freedom number and date together.</span></div></a>;
+      })()}
 
       {state && <StepUpPlan userId={state.userId} age={game.profile.age} accessible={Math.max(0, game.profile.investableAssets ?? game.profile.assets)} monthlyInvestment={investingPerMonth(game.profile)} target={game.metrics.fireTarget} plan={state.plan} money={money} onSaved={(percent, month) => setState(current => current ? { ...current, plan: { ...current.plan, step_up_percent: percent, step_up_month: month } } : current)} />}
 
