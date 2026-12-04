@@ -34,7 +34,6 @@ import { investingPerMonth } from "@/lib/extraInvesting";
 import MarketCoach from "@/components/game/MarketCoach";
 import PushToggle from "@/components/pwa/PushToggle";
 import { recapYearFor } from "@/lib/yearRecap";
-import { FOUNDING, foundingOpen } from "@/lib/subscription";
 import { fireStyles, getWhyResult, styleTip } from "@/lib/fireWhy";
 import { inFutureMoney } from "@/lib/inflation";
 import { daysSince } from "@/lib/spendingCheckup";
@@ -42,6 +41,13 @@ import { cutNeededForRate, getNextTier, getSavingsTier, savingsRate } from "@/li
 
 const greeting = () => { const hour = new Date().getHours(); return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"; };
 const badgeKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+type OverviewTab = "today" | "progress" | "rewards";
+const TABS: { id: OverviewTab; label: string; hint: string }[] = [
+  { id: "today", label: "Today", hint: "What to do now" },
+  { id: "progress", label: "Progress", hint: "How far you’ve come" },
+  { id: "rewards", label: "Rewards", hint: "XP, levels & badges" },
+];
+const ALERTS_SHOWN = 2;
 
 export default function JourneyPage() {
   const [state, setState] = useState<FinancialState | null>(null);
@@ -54,6 +60,15 @@ export default function JourneyPage() {
   const [reload, setReload] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
+  // Overview is split into tabs so Home stays short: Today (do), Progress (see), Rewards (game).
+  const [tab, setTab] = useState<OverviewTab>("today");
+  const [showAllAlerts, setShowAllAlerts] = useState(false);
+  useEffect(() => {
+    const pick = () => { const hash = window.location.hash.slice(1); if (TABS.some(t => t.id === hash)) setTab(hash as OverviewTab); else if (hash === "lesson") setTab("today"); };
+    pick();
+    window.addEventListener("hashchange", pick);
+    return () => window.removeEventListener("hashchange", pick);
+  }, []);
   const [family, setFamily] = useState<Household | null>(null);
   const [pendingFamilyInvite, setPendingFamilyInvite] = useState(false);
   useEffect(() => { try { setPendingFamilyInvite(Boolean(window.localStorage.getItem(FAMILY_JOIN_KEY))); } catch { /* storage unavailable */ } }, []);
@@ -291,168 +306,134 @@ export default function JourneyPage() {
 
       <div className="journey-greeting"><h1>{greeting()}{firstName ? `, ${firstName}` : ""} 👋</h1><p>{game.current ? <>Today’s focus: <b>{game.current.title}</b></> : "Fat FIRE reached. Keep it that way."}</p></div>
 
-      <DailyStreakCard streak={learningStreak} />
-      {state && <MoneyRuleCard userId={state.userId} ruleId={state.moneyRule?.id ?? null} checkins={state.checkins} savingsRate={game.rate} investing={(game.profile.monthly_investment ?? 0) > 0}
-        onChange={id => { setState(current => current ? { ...current, moneyRule: { id, since: new Date().toLocaleDateString("en-CA"), synced: true } } : current); setToast("📜 Money rule set · +30 XP for every month you keep it"); }} />}
-
-      <QuickLog compact onSaved={() => { setLoading(true); setReload(value => value + 1); }} />
-
-      {(() => {
-        const why = state?.why;
-        if (!why?.reasons.length) return <a href="/profile?start=why" className="why-card why-empty"><span className="why-emoji">🌅</span><div><p className="eyebrow">NEW · +100 XP</p><h2>Why do you want financial freedom?</h2><p>3 quick questions to find your FIRE style and purpose score.</p></div></a>;
-        const result = getWhyResult(why.reasons, why.note, why.dreamAge);
-        const style = fireStyles[result.style];
-        const yearsLeft = why.dreamAge && game.profile.age ? why.dreamAge - game.profile.age : null;
-        const realReturn = (state?.plan.expected_return ?? 10) - (state?.plan.inflation_rate ?? 6);
-        const needed = yearsLeft !== null ? sipForYears(Math.max(0, game.profile.investableAssets ?? game.profile.assets), game.metrics.fireTarget, realReturn, yearsLeft) : null;
-        const onTrack = game.metrics.fireAge !== null && why.dreamAge !== null && game.metrics.fireAge <= why.dreamAge;
-        return <section className="why-card">
-          <span className="why-emoji">{style.emoji}</span>
-          <div>
-            <p className="eyebrow">YOUR WHY · {style.name.toUpperCase()} · PURPOSE {result.purposeScore}/100</p>
-            <h2>{why.note ? `“${why.note}”` : result.reasons.map(reason => reason.label).slice(0, 2).join(" · ")}</h2>
-            <p>{why.dreamAge ? (onTrack ? `✅ You’re on track to be free by your dream age of ${why.dreamAge}.` : needed !== null ? `🎯 Dream age ${why.dreamAge}: invest about ${money(needed)}/month (now ${money(investingPerMonth(game.profile))}) to get there.` : `🎯 Dream age ${why.dreamAge} is a stretch — Lean or Barista FIRE could bring it within reach.`) : styleTip(result.style, game.profile.currency)}</p>
-          </div>
-          <Link href="/profile" className="text-link">Edit</Link>
-        </section>;
-      })()}
-
-      <section className="journey-hero">
-        <div className="rank-medal" aria-hidden="true"><Trophy size={30} /><b>{game.rank.rankNumber}</b></div>
-        <div className="rank-copy">
-          <p className="result-kicker" title="Your player rank grows with XP: check-ins, lessons, streaks, goals and levels.">PLAYER RANK {game.rank.rankNumber} OF {RANKS.length} · EARNED WITH XP</p>
-          <h1>{game.rank.name}</h1>
-          <div className="xp-bar" role="progressbar" aria-valuenow={Math.round(game.rank.progress * 100)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${game.rank.progress * 100}%` }} /></div>
-          <p className="xp-line"><b>{game.xp.total.toLocaleString("en-IN")} XP</b>{game.rank.next ? <> · {game.rank.xpToNext.toLocaleString("en-IN")} XP to <b>{game.rank.next}</b></> : " · Max rank reached"}</p>
+      {/* 1. Summary: the few numbers that matter, always on top. */}
+      <section className="ov-summary">
+        <div className="ov-progress">
+          <span className="ov-label">FIRE progress</span>
+          <strong>{game.metrics.fireProgress.toFixed(1)}%</strong>
+          <div className="ov-bar" role="progressbar" aria-label="FIRE progress" aria-valuenow={Math.round(game.metrics.fireProgress)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${Math.min(100, game.metrics.fireProgress)}%` }} /></div>
+          <small>of your {money(game.metrics.fireTarget)} FIRE number</small>
         </div>
-        <div className="hero-stats">
-          <div><Flame size={18} /><strong>{game.streak}</strong><span>month investing streak</span></div>
-          <div><Sparkles size={18} /><strong>{game.score.score}</strong><span>FIRE score /100</span></div>
-          <div><Trophy size={18} /><strong>{game.path.filter(level => level.cleared).length}/{PATH_LEVELS}</strong><span>money levels cleared</span></div>
+        <div className="ov-stats">
+          <div><span>Free around</span><strong>{game.metrics.yearsToFire === 0 ? "Now!" : game.metrics.fireAge ? `Age ${game.metrics.fireAge}` : "60+ yrs"}</strong><small>{game.metrics.yearsToFire && game.metrics.yearsToFire > 0 ? `${game.metrics.yearsToFire.toFixed(1)} yrs at today’s pace` : "at today’s pace"}</small></div>
+          <div><span>Investing streak</span><strong><Flame size={16} /> {game.streak}</strong><small>month{game.streak === 1 ? "" : "s"} in a row</small></div>
+          <div><span>FIRE score</span><strong>{game.score.score}<em>/100</em></strong><small><Link href="/dashboard">See breakdown</Link></small></div>
+          <button type="button" className="ov-rank" onClick={() => setTab("rewards")}><span>Rank {game.rank.rankNumber}</span><strong><Trophy size={15} /> {game.rank.name}</strong><small>{game.xp.total.toLocaleString("en-IN")} XP →</small></button>
         </div>
       </section>
 
-      {new Date().getDate() <= 7 && state && state.snapshots.length > 0 && <Link href="/report" className="report-alert"><span>📬</span><div><strong>Your monthly FIRE report is ready</strong><small>See what changed, how your habits did, and 3 things to focus on next.</small></div><ArrowRight size={18} /></Link>}
+      {/* 2. Needs your attention: every reminder in one box, most urgent first. */}
       {(() => {
-        // Market-fall coach: equity share of the FIRE portfolio from itemised funds/stocks (else a typical 70%).
+        const alerts: { key: string; node: React.ReactNode }[] = [];
+        if (streakAtRisk) alerts.push({ key: "streak", node: <Link href="/month" className="streak-alert"><Flame size={20} /><div><strong>Your {game.streak}-month streak is at risk!</strong><span>Log {monthName} to keep it alive — it takes 30 seconds. +60 XP</span></div><ArrowRight size={18} /></Link> });
+        const pending = autoFilled.length ? autoFilled : (state?.checkins ?? []).filter(c => c.auto_filled).map(c => c.month_start).slice(0, 3);
+        if (pending.length) {
+          const names = pending.map(m => new Date(`${m}T12:00:00`).toLocaleDateString("en-IN", { month: "long" }));
+          alerts.push({ key: "autofill", node: <a href={`/month?month=${pending[0]}`} className="saver-strip tone-warn autofill-strip"><span className="saver-strip-emoji">📝</span><div><small>NOT LOGGED, SO WE FILLED IT IN</small><strong>{names.join(" & ")}: your usual numbers were used</strong><span>Check {pending.length > 1 ? "them" : "it"} and save. Confirmed months earn +60 XP and make your savings rate and report accurate.</span></div><ArrowRight size={18} /></a> });
+        }
+        if (stepUpDue && state) alerts.push({ key: "stepup", node: <div className="stepup-alert"><span>📈</span><div><strong>It’s step-up month!</strong><small>Raise your monthly investment from {money(game.profile.monthly_investment)} to {money(stepUpTarget)} (+{state.plan.step_up_percent}%). Then tap Done.</small></div><button type="button" className="button button-primary" onClick={() => void confirmStepUp()}>Done ✓</button></div> });
+        if (!streakAtRisk && now.getDate() <= 10 && (!loggedThisMonth || !portfolioUpdated)) alerts.push({ key: "newmonth", node: <div className="new-month-alert"><span>🗓️</span><div><strong>New month, quick update</strong><small>{!loggedThisMonth && !portfolioUpdated ? `Log ${monthName}’s money and update your portfolio balances. Together it takes about 2 minutes.` : !loggedThisMonth ? `Log ${monthName}’s money to keep your progress true.` : "Update your portfolio balances so net worth and FIRE progress stay true."}</small></div><div className="new-month-actions">{!loggedThisMonth && <Link href="/month" className="button button-primary">Log month</Link>}{!portfolioUpdated && <Link href="/accounts" className="button button-secondary">Update portfolio</Link>}</div></div> });
+        if ((game.profile.highInterestDebt ?? 0) > 0) alerts.push({ key: "debt", node: <Link href="/debt" className="saver-strip tone-warn"><span className="saver-strip-emoji">💳</span><div><small>EXPENSIVE DEBT · {money(game.profile.highInterestDebt ?? 0)}</small><strong>See which loan to close first</strong><span>Your debt-free plan shows the date you’ll be free, and how much sooner FIRE comes.</span></div><ArrowRight size={18} /></Link> });
+        // Quarterly nudge: EPF/NPS/PPF grow every month, so ask for the real passbook balance every 3 months.
+        const stale = (state?.accounts ?? []).filter(a => a.kind === "asset" && a.fire_treatment === "later" && (daysSince(a.updated_at) ?? 0) > 90);
+        if (stale.length) {
+          const months = Math.floor(Math.max(...stale.map(a => daysSince(a.updated_at) ?? 0)) / 30);
+          alerts.push({ key: "quarterly", node: <Link href="/accounts" className="saver-strip tone-warn later-reminder"><span className="saver-strip-emoji">🏛️</span><div><small>QUARTERLY CHECK</small><strong>Update {stale.map(a => a.name).slice(0, 3).join(", ")}{stale.length > 3 ? "…" : ""}</strong><span>Last updated {months} months ago. Salary contributions and interest add up, so check your EPF passbook / NPS statement and enter the new balance.</span></div><ArrowRight size={18} /></Link> });
+        }
+        if (now.getDate() <= 7 && state && state.snapshots.length > 0) alerts.push({ key: "report", node: <Link href="/report" className="report-alert"><span>📬</span><div><strong>Your monthly FIRE report is ready</strong><small>See what changed, how your habits did, and 3 things to focus on next.</small></div><ArrowRight size={18} /></Link> });
+        if (recapYearFor().season) alerts.push({ key: "recap", node: <Link href="/recap" className="saver-strip recap-strip"><span className="saver-strip-emoji">🎉</span><div><small>YEAR IN REVIEW</small><strong>Your {recapYearFor().year} FIRE recap is ready</strong><span>How much you invested, your best month and how far you moved towards freedom.</span></div><ArrowRight size={18} /></Link> });
+        // Market-fall coach: equity share of the FIRE portfolio from itemised funds/stocks (else a typical 70%). Shows itself only in a fall.
         const fireItems = (state?.accounts ?? []).filter(a => a.kind === "asset" && a.fire_treatment === "available" && !a.goal_id);
         const fireTotal = fireItems.reduce((s, a) => s + a.current_value, 0);
         const equity = fireItems.filter(a => a.investment_type === "mutual_fund" || a.investment_type === "stocks").reduce((s, a) => s + a.current_value, 0);
-        return <MarketCoach accessible={Math.max(0, game.profile.investableAssets ?? game.profile.assets)} equityShare={fireTotal > 0 ? equity / fireTotal : 0.7} monthlyInvestment={investingPerMonth(game.profile)} target={game.metrics.fireTarget} realReturn={(state?.plan.expected_return ?? 10) - (state?.plan.inflation_rate ?? 6)} />;
-      })()}
-      {recapYearFor().season && <Link href="/recap" className="saver-strip recap-strip"><span className="saver-strip-emoji">🎉</span><div><small>YEAR IN REVIEW</small><strong>Your {recapYearFor().year} FIRE recap is ready</strong><span>How much you invested, your best month and how far you moved towards freedom.</span></div><ArrowRight size={18} /></Link>}
-      <PushToggle variant="card" />
-      {stepUpDue && state && <div className="stepup-alert"><span>📈</span><div><strong>It’s step-up month!</strong><small>Raise your monthly investment from {money(game.profile.monthly_investment)} to {money(stepUpTarget)} (+{state.plan.step_up_percent}%). Then tap Done.</small></div><button type="button" className="button button-primary" onClick={() => void confirmStepUp()}>Done ✓</button></div>}
-      {(() => {
-        // Quarterly nudge: EPF/NPS/PPF grow every month, so ask for the real passbook balance every 3 months.
-        const stale = (state?.accounts ?? []).filter(a => a.kind === "asset" && a.fire_treatment === "later" && (daysSince(a.updated_at) ?? 0) > 90);
-        if (!stale.length) return null;
-        const months = Math.floor(Math.max(...stale.map(a => daysSince(a.updated_at) ?? 0)) / 30);
-        return <Link href="/accounts" className="saver-strip tone-warn later-reminder"><span className="saver-strip-emoji">🏛️</span><div><small>QUARTERLY CHECK</small><strong>Update {stale.map(a => a.name).slice(0, 3).join(", ")}{stale.length > 3 ? "…" : ""}</strong><span>Last updated {months} months ago. Salary contributions and interest add up, so check your EPF passbook / NPS statement and enter the new balance.</span></div><ArrowRight size={18} /></Link>;
-      })()}
-      {!streakAtRisk && now.getDate() <= 10 && (!loggedThisMonth || !portfolioUpdated) && <div className="new-month-alert"><span>🗓️</span><div><strong>New month, quick update</strong><small>{!loggedThisMonth && !portfolioUpdated ? `Log ${monthName}’s money and update your portfolio balances. Together it takes about 2 minutes.` : !loggedThisMonth ? `Log ${monthName}’s money to keep your progress true.` : "Update your portfolio balances so net worth and FIRE progress stay true."}</small></div><div className="new-month-actions">{!loggedThisMonth && <Link href="/month" className="button button-primary">Log month</Link>}{!portfolioUpdated && <Link href="/accounts" className="button button-secondary">Update portfolio</Link>}</div></div>}
-      {(() => {
-        const pending = autoFilled.length ? autoFilled : (state?.checkins ?? []).filter(c => c.auto_filled).map(c => c.month_start).slice(0, 3);
-        if (!pending.length) return null;
-        const names = pending.map(m => new Date(`${m}T12:00:00`).toLocaleDateString("en-IN", { month: "long" }));
-        return <a href={`/month?month=${pending[0]}`} className="saver-strip tone-warn autofill-strip"><span className="saver-strip-emoji">📝</span><div><small>NOT LOGGED, SO WE FILLED IT IN</small><strong>{names.join(" & ")}: your usual numbers were used</strong><span>Check {pending.length > 1 ? "them" : "it"} and save. Confirmed months earn +60 XP and make your savings rate and report accurate.</span></div><ArrowRight size={18} /></a>;
-      })()}
-      {streakAtRisk && <Link href="/month" className="streak-alert"><Flame size={20} /><div><strong>Your {game.streak}-month streak is at risk!</strong><span>Log {monthName} to keep it alive — it takes 30 seconds. +60 XP</span></div><ArrowRight size={18} /></Link>}
-
-      {!streakAtRisk && <section className="motivation-banner">
-        <h2>{game.motivation.headline}</h2>
-        <p>{game.motivation.body}</p>
-      </section>}
-
-      {(game.profile.highInterestDebt ?? 0) > 0 && <Link href="/debt" className="saver-strip tone-warn">
-        <span className="saver-strip-emoji">💳</span>
-        <div><small>EXPENSIVE DEBT · {money(game.profile.highInterestDebt ?? 0)}</small><strong>See which loan to close first</strong><span>Your debt-free plan shows the date you’ll be free, and how much sooner FIRE comes.</span></div>
-        <ArrowRight size={18} />
-      </Link>}
-
-      {game.rate !== null && (() => {
-        const tier = getSavingsTier(game.rate);
-        const next = getNextTier(game.rate);
-        const needed = next ? cutNeededForRate(totalIncome(game.profile), game.profile.monthly_expenses, next.min) : 0;
-        return <Link href="/save-more" className={`saver-strip tone-${tier.tone}`}>
-          <span className="saver-strip-emoji">{tier.emoji}</span>
-          <div><small>SAVER LEVEL · {game.rate.toFixed(0)}% SAVED</small><strong>{tier.name}</strong><span>{next ? (tier.tone === "danger" ? `Find ${money(needed)}/month to reach ${next.emoji} ${next.name}. Tap to hunt spending leaks.` : `Next: ${next.emoji} ${next.name} at ${next.min}% — ${money(needed)}/month away.`) : "Top saver level! Keep it up."}</span></div>
-          <ArrowRight size={18} />
-        </Link>;
+        const shown = showAllAlerts ? alerts : alerts.slice(0, ALERTS_SHOWN);
+        return <section className="ov-attention" aria-label="Needs your attention">
+          {alerts.length > 0 && <div className="ov-attention-head"><h2>Needs your attention</h2><span>{alerts.length}</span></div>}
+          <MarketCoach accessible={Math.max(0, game.profile.investableAssets ?? game.profile.assets)} equityShare={fireTotal > 0 ? equity / fireTotal : 0.7} monthlyInvestment={investingPerMonth(game.profile)} target={game.metrics.fireTarget} realReturn={(state?.plan.expected_return ?? 10) - (state?.plan.inflation_rate ?? 6)} />
+          {shown.map(a => <div key={a.key} className="ov-alert">{a.node}</div>)}
+          {alerts.length > ALERTS_SHOWN && <button type="button" className="ov-more" aria-expanded={showAllAlerts} onClick={() => setShowAllAlerts(v => !v)}>{showAllAlerts ? "Show less" : `Show ${alerts.length - ALERTS_SHOWN} more`}</button>}
+          <PushToggle variant="card" />
+        </section>;
       })()}
 
-      <section className="month-checklist">
-        <div className="month-checklist-head"><h2>This month’s missions</h2><span>{checklist.filter(item => item.done).length}/{checklist.length} done</span></div>
-        <div className="month-checklist-items">{checklist.map(item => <Link key={item.label} href={item.href} className={item.done ? "done" : ""}><span className="check-dot">{item.done ? <CheckCircle2 size={18} /> : null}</span><div><strong>{item.label}</strong><small>{item.done ? "Done ✓" : item.reward}</small></div></Link>)}</div>
-      </section>
+      {/* 3. Tabs: Today (do) · Progress (see) · Rewards (game). */}
+      <div className="ov-tabs" role="tablist" aria-label="Overview sections">
+        {TABS.map(t => <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} className={tab === t.id ? "on" : ""} onClick={() => { setTab(t.id); window.history.replaceState(null, "", t.id === "today" ? window.location.pathname : `#${t.id}`); }}><strong>{t.label}</strong><small>{t.hint}</small></button>)}
+      </div>
 
-      <section className="freedom-metrics">
-        <article><span>Freedom you already own</span><strong>{game.metrics.freedomMonths >= 24 ? `${(game.metrics.freedomMonths / 12).toFixed(1)} yrs` : `${game.metrics.freedomMonths.toFixed(1)} months`}</strong><small>{game.metrics.freedomMonths >= 24 ? `${Math.floor(game.metrics.freedomMonths)} months of today’s spending, covered by your FIRE-accessible money` : "Your FIRE-accessible money ÷ monthly expenses"}</small></article>
-        <article><span>FIRE progress</span><strong>{game.metrics.fireProgress.toFixed(1)}%</strong><small>of your {money(game.metrics.fireTarget)} FIRE number (today’s money){(() => { const atAge = game.metrics.fireAge ?? state?.plan.retirement_age ?? null; const years = atAge && game.profile.age ? atAge - game.profile.age : 0; return years > 0 ? ` ≈ ${money(inFutureMoney(game.metrics.fireTarget, state?.plan.inflation_rate ?? 6, years))} by age ${atAge}` : ""; })()}{state?.plan.retirement_expenses ? " · based on your retirement spending" : ""}</small><div className="score-track"><span style={{ width: `${game.metrics.fireProgress}%` }} /></div></article>
-        <article><span>Estimated freedom</span><strong>{game.metrics.yearsToFire === null ? "60+ yrs" : game.metrics.yearsToFire === 0 ? "Now!" : `${game.metrics.yearsToFire.toFixed(1)} yrs`}</strong><small>{game.metrics.fireAge ? `Around age ${game.metrics.fireAge} at today’s pace` : "Increase monthly investing to set a date"}</small></article>
-        <article className="boost"><span>Your power move</span><strong>+{money(game.metrics.boostAmount)}/mo</strong><small>{game.metrics.yearsSavedByBoost !== null && game.metrics.yearsSavedByBoost > 0 ? `could bring freedom ~${game.metrics.yearsSavedByBoost.toFixed(1)} years sooner` : "invested monthly could start your FIRE clock"}</small></article>
-      </section>
-      <p className="journey-note tm-basis">🎯 Your FIRE number = {money(targetExpenses(game.profile))}/month {state?.plan.retirement_expenses ? "(your planned retirement spending)" : "(your usual spending, from your profile)"} × 12 ÷ {state?.plan.withdrawal_rate}% = <b>{money(game.metrics.fireTarget)}</b> in today’s money. <Link href="/plan">Change it in your FIRE plan</Link> or update your spending in <Link href="/profile">Profile</Link>.</p>
-      <p className="journey-note">Estimates use a {state?.plan.expected_return}% return and {state?.plan.inflation_rate}% inflation (real growth {((state?.plan.expected_return ?? 10) - (state?.plan.inflation_rate ?? 6)).toFixed(1)}%) in today’s money. Change them in your <Link href="/plan">FIRE plan</Link>. Illustrative only — not a guarantee or investment advice.</p>
+      {tab === "today" && <div role="tabpanel" id="panel-today" aria-labelledby="tab-today" className="ov-panel">
+        <QuickLog compact onSaved={() => { setLoading(true); setReload(value => value + 1); }} />
+        <section className="journey-grid">
+          <div>
+            <section className="month-checklist">
+              <div className="month-checklist-head"><h2>This month’s missions</h2><span>{checklist.filter(item => item.done).length}/{checklist.length} done</span></div>
+              <div className="month-checklist-items">{checklist.map(item => <Link key={item.label} href={item.href} className={item.done ? "done" : ""}><span className="check-dot">{item.done ? <CheckCircle2 size={18} /> : null}</span><div><strong>{item.label}</strong><small>{item.done ? "Done ✓" : item.reward}</small></div></Link>)}</div>
+            </section>
+            {game.current ? <article className="quest-card">
+              <p className="eyebrow"><Target size={14} /> YOUR CURRENT QUEST · LEVEL {game.current.level}</p>
+              <h2>{game.current.title}</h2>
+              <p>{game.current.why}</p>
+              <div className="score-track"><span style={{ width: `${game.current.progress * 100}%` }} /></div>
+              <small className="quest-progress">{game.current.progressLabel}</small>
+              <div className="quest-do"><strong>How to clear it</strong><span>{game.current.howToClear}</span></div>
+              <Link href={game.current.href} className="button button-primary">Take action <ArrowRight size={16} /></Link>
+              <small className="quest-reward">Reward: +250 XP · Inspired by {game.current.book}</small>
+            </article> : <article className="quest-card done"><h2>🥂 All {PATH_LEVELS} levels cleared: Fat FIRE!</h2><p>You’ve reached financial independence with room to spare. Keep checking in yearly to stay there.</p></article>}
+          </div>
+          <div>
+            <DailyStreakCard streak={learningStreak} />
+            <span id="lesson" className="anchor" />
+            <DailyLesson key={todaysLesson.id} lesson={todaysLesson} completed={completedIds.includes(todaysLesson.id)} onAnswer={answerLesson} onNext={() => setLessonOffset(offset => offset + 1)} reason={lessonOffset ? null : coachPick.reason} />
+            <p className="lesson-count">{completedIds.length} of {allLessons.length} lessons completed · <Link href="/learn">See all principles</Link></p>
+            {state && <MoneyRuleCard userId={state.userId} ruleId={state.moneyRule?.id ?? null} checkins={state.checkins} savingsRate={game.rate} investing={(game.profile.monthly_investment ?? 0) > 0}
+              onChange={id => { setState(current => current ? { ...current, moneyRule: { id, since: new Date().toLocaleDateString("en-CA"), synced: true } } : current); setToast("📜 Money rule set · +30 XP for every month you keep it"); }} />}
+          </div>
+        </section>
+      </div>}
 
-      {state && <ProgressHistory snapshots={state.snapshots} />}
-      {state && state.checkins.length >= 2 && <Link href="/trends" className="saver-strip tone-ok trends-link"><span className="saver-strip-emoji">📊</span><div><small>MONEY TRENDS</small><strong>See where your money went, month after month</strong><span>Savings rate, spending vs investing, and your best months.</span></div></Link>}
+      {tab === "progress" && <div role="tabpanel" id="panel-progress" aria-labelledby="tab-progress" className="ov-panel">
+        {!streakAtRisk && <section className="motivation-banner">
+          <h2>{game.motivation.headline}</h2>
+          <p>{game.motivation.body}</p>
+        </section>}
 
-      {FAMILY_FIRE_ENABLED && state && (() => {
-        // Family FIRE strip: streak + who still has to log this month, or an invite to plan together.
-        if (!family || family.members.length < 2) return <Link href="/family" className="saver-strip tone-ok family-strip"><span className="saver-strip-emoji">👨‍👩‍👧</span><div><small>FAMILY FIRE</small><strong>{family ? "Invite your partner to your family plan" : pendingFamilyInvite ? "You’ve been invited to a family plan: join now" : "Plan freedom for your family, together"}</strong><span>One family freedom number and date, a shared monthly streak, and +50 XP for every month you all log.</span></div></Link>;
-        const month = monthStartOf();
-        const loggedMe = state.checkins.some(c => c.month_start === month && !c.auto_filled);
-        const waiting = family.members.filter(m => (m.user_id === state.userId ? !loggedMe : !(m.data?.loggedMonths ?? []).includes(month))).map(m => (m.user_id === state.userId ? "you" : m.display_name || "a member"));
-        const streak = familyStreak(family.members.map(m => (m.user_id === state.userId && m.data ? { data: { ...m.data, loggedMonths: loggedMe ? [month, ...m.data.loggedMonths] : m.data.loggedMonths } } : m)));
-        return <Link href="/family" className={`saver-strip family-strip ${waiting.length ? "tone-warn" : "tone-ok"}`}><span className="saver-strip-emoji">{streak >= 3 ? "🔥" : "👨‍👩‍👧"}</span><div><small>FAMILY FIRE{streak ? ` · ${streak}-MONTH FAMILY STREAK` : ""}</small><strong>{waiting.length ? `Waiting on ${waiting.join(" & ")} to log this month` : "Everyone logged this month 🎉"}</strong><span>See your family’s freedom number and date together.</span></div></Link>;
-      })()}
+        <section className="freedom-metrics">
+          <article><span>Freedom you already own</span><strong>{game.metrics.freedomMonths >= 24 ? `${(game.metrics.freedomMonths / 12).toFixed(1)} yrs` : `${game.metrics.freedomMonths.toFixed(1)} months`}</strong><small>{game.metrics.freedomMonths >= 24 ? `${Math.floor(game.metrics.freedomMonths)} months of today’s spending, covered by your FIRE-accessible money` : "Your FIRE-accessible money ÷ monthly expenses"}</small></article>
+          <article><span>FIRE progress</span><strong>{game.metrics.fireProgress.toFixed(1)}%</strong><small>of your {money(game.metrics.fireTarget)} FIRE number (today’s money){(() => { const atAge = game.metrics.fireAge ?? state?.plan.retirement_age ?? null; const years = atAge && game.profile.age ? atAge - game.profile.age : 0; return years > 0 ? ` ≈ ${money(inFutureMoney(game.metrics.fireTarget, state?.plan.inflation_rate ?? 6, years))} by age ${atAge}` : ""; })()}{state?.plan.retirement_expenses ? " · based on your retirement spending" : ""}</small><div className="score-track"><span style={{ width: `${game.metrics.fireProgress}%` }} /></div></article>
+          <article><span>Estimated freedom</span><strong>{game.metrics.yearsToFire === null ? "60+ yrs" : game.metrics.yearsToFire === 0 ? "Now!" : `${game.metrics.yearsToFire.toFixed(1)} yrs`}</strong><small>{game.metrics.fireAge ? `Around age ${game.metrics.fireAge} at today’s pace` : "Increase monthly investing to set a date"}</small></article>
+          <article className="boost"><span>Your power move</span><strong>+{money(game.metrics.boostAmount)}/mo</strong><small>{game.metrics.yearsSavedByBoost !== null && game.metrics.yearsSavedByBoost > 0 ? `could bring freedom ~${game.metrics.yearsSavedByBoost.toFixed(1)} years sooner` : "invested monthly could start your FIRE clock"}</small></article>
+        </section>
+        <p className="journey-note tm-basis">🎯 Your FIRE number = {money(targetExpenses(game.profile))}/month {state?.plan.retirement_expenses ? "(your planned retirement spending)" : "(your usual spending, from your profile)"} × 12 ÷ {state?.plan.withdrawal_rate}% = <b>{money(game.metrics.fireTarget)}</b> in today’s money. <Link href="/plan">Change it in your FIRE plan</Link> or update your spending in <Link href="/profile">Profile</Link>.</p>
+        <p className="journey-note">Estimates use a {state?.plan.expected_return}% return and {state?.plan.inflation_rate}% inflation (real growth {((state?.plan.expected_return ?? 10) - (state?.plan.inflation_rate ?? 6)).toFixed(1)}%) in today’s money. Change them in your <Link href="/plan">FIRE plan</Link>. Illustrative only — not a guarantee or investment advice.</p>
 
-      {state && <StepUpPlan userId={state.userId} age={game.profile.age} accessible={Math.max(0, game.profile.investableAssets ?? game.profile.assets)} monthlyInvestment={investingPerMonth(game.profile)} target={game.metrics.fireTarget} plan={state.plan} money={money} onSaved={(percent, month) => setState(current => current ? { ...current, plan: { ...current.plan, step_up_percent: percent, step_up_month: month } } : current)} />}
+        {state && <ProgressHistory snapshots={state.snapshots} />}
 
-      <FireSlider age={game.profile.age} accessible={Math.max(0, game.profile.investableAssets ?? game.profile.assets)} monthlyInvestment={investingPerMonth(game.profile)} target={game.metrics.fireTarget} realReturn={(state?.plan.expected_return ?? 10) - (state?.plan.inflation_rate ?? 6)} currency={game.profile.currency} />
+        {game.rate !== null && (() => {
+          const tier = getSavingsTier(game.rate);
+          const next = getNextTier(game.rate);
+          const needed = next ? cutNeededForRate(totalIncome(game.profile), game.profile.monthly_expenses, next.min) : 0;
+          return <Link href="/save-more" className={`saver-strip tone-${tier.tone}`}>
+            <span className="saver-strip-emoji">{tier.emoji}</span>
+            <div><small>SAVER LEVEL · {game.rate.toFixed(0)}% SAVED</small><strong>{tier.name}</strong><span>{next ? (tier.tone === "danger" ? `Find ${money(needed)}/month to reach ${next.emoji} ${next.name}. Tap to hunt spending leaks.` : `Next: ${next.emoji} ${next.name} at ${next.min}% — ${money(needed)}/month away.`) : "Top saver level! Keep it up."}</span></div>
+            <ArrowRight size={18} />
+          </Link>;
+        })()}
+        {state && state.checkins.length >= 2 && <Link href="/trends" className="saver-strip tone-ok trends-link"><span className="saver-strip-emoji">📊</span><div><small>MONEY TRENDS</small><strong>See where your money went, month after month</strong><span>Savings rate, spending vs investing, and your best months.</span></div></Link>}
 
-      <section className="journey-grid">
-        <div>
-          {game.current ? <article className="quest-card">
-            <p className="eyebrow"><Target size={14} /> YOUR CURRENT QUEST · LEVEL {game.current.level}</p>
-            <h2>{game.current.title}</h2>
-            <p>{game.current.why}</p>
-            <div className="score-track"><span style={{ width: `${game.current.progress * 100}%` }} /></div>
-            <small className="quest-progress">{game.current.progressLabel}</small>
-            <div className="quest-do"><strong>How to clear it</strong><span>{game.current.howToClear}</span></div>
-            <Link href={game.current.href} className="button button-primary">Take action <ArrowRight size={16} /></Link>
-            <small className="quest-reward">Reward: +250 XP · Inspired by {game.current.book}</small>
-          </article> : <article className="quest-card done"><h2>🥂 All {PATH_LEVELS} levels cleared: Fat FIRE!</h2><p>You’ve reached financial independence with room to spare. Keep checking in yearly to stay there.</p></article>}
+        {FAMILY_FIRE_ENABLED && state && (() => {
+          // Family FIRE strip: streak + who still has to log this month, or an invite to plan together.
+          if (!family || family.members.length < 2) return <Link href="/family" className="saver-strip tone-ok family-strip"><span className="saver-strip-emoji">👨‍👩‍👧</span><div><small>FAMILY FIRE</small><strong>{family ? "Invite your partner to your family plan" : pendingFamilyInvite ? "You’ve been invited to a family plan: join now" : "Plan freedom for your family, together"}</strong><span>One family freedom number and date, a shared monthly streak, and +50 XP for every month you all log.</span></div></Link>;
+          const month = monthStartOf();
+          const loggedMe = state.checkins.some(c => c.month_start === month && !c.auto_filled);
+          const waiting = family.members.filter(m => (m.user_id === state.userId ? !loggedMe : !(m.data?.loggedMonths ?? []).includes(month))).map(m => (m.user_id === state.userId ? "you" : m.display_name || "a member"));
+          const streak = familyStreak(family.members.map(m => (m.user_id === state.userId && m.data ? { data: { ...m.data, loggedMonths: loggedMe ? [month, ...m.data.loggedMonths] : m.data.loggedMonths } } : m)));
+          return <Link href="/family" className={`saver-strip family-strip ${waiting.length ? "tone-warn" : "tone-ok"}`}><span className="saver-strip-emoji">{streak >= 3 ? "🔥" : "👨‍👩‍👧"}</span><div><small>FAMILY FIRE{streak ? ` · ${streak}-MONTH FAMILY STREAK` : ""}</small><strong>{waiting.length ? `Waiting on ${waiting.join(" & ")} to log this month` : "Everyone logged this month 🎉"}</strong><span>See your family’s freedom number and date together.</span></div></Link>;
+        })()}
 
-          <section className="path-section">
-            <div className="section-heading"><p className="eyebrow"><MapIcon size={14} /> THE FREEDOM PATH</p><h2>{PATH_LEVELS} levels to financial independence and beyond.</h2><p>Money milestones, cleared by your real finances. Follow them in order: each one makes the next one safer. (Your player rank is separate: it grows with XP from your habits.)</p></div>
-            <ol className="path-list">{game.path.map(level => {
-              const isCurrent = game.current?.id === level.id;
-              return <li key={level.id} className={`path-level${level.cleared ? " cleared" : ""}${isCurrent ? " current" : ""}`}>
-                <span className="path-node">{level.cleared ? <CheckCircle2 size={18} /> : isCurrent ? level.level : <Lock size={14} />}</span>
-                <div>
-                  <strong>Level {level.level} · {level.title}</strong>
-                  <small>{level.progressLabel}</small>
-                  {!level.cleared && <div className="score-track"><span style={{ width: `${level.progress * 100}%` }} /></div>}
-                </div>
-                <Link href={level.href} className="text-link">{level.cleared ? "Review" : "Go"} →</Link>
-              </li>;
-            })}</ol>
-          </section>
-        </div>
+        {state && <StepUpPlan userId={state.userId} age={game.profile.age} accessible={Math.max(0, game.profile.investableAssets ?? game.profile.assets)} monthlyInvestment={investingPerMonth(game.profile)} target={game.metrics.fireTarget} plan={state.plan} money={money} onSaved={(percent, month) => setState(current => current ? { ...current, plan: { ...current.plan, step_up_percent: percent, step_up_month: month } } : current)} />}
+        <FireSlider age={game.profile.age} accessible={Math.max(0, game.profile.investableAssets ?? game.profile.assets)} monthlyInvestment={investingPerMonth(game.profile)} target={game.metrics.fireTarget} realReturn={(state?.plan.expected_return ?? 10) - (state?.plan.inflation_rate ?? 6)} currency={game.profile.currency} />
 
-        <div>
-          <span id="lesson" className="anchor" />
-          <DailyLesson key={todaysLesson.id} lesson={todaysLesson} completed={completedIds.includes(todaysLesson.id)} onAnswer={answerLesson} onNext={() => setLessonOffset(offset => offset + 1)} reason={lessonOffset ? null : coachPick.reason} />
-          <p className="lesson-count">{completedIds.length} of {allLessons.length} lessons completed · <Link href="/learn">See all principles</Link></p>
-
-          <ShareMilestone milestones={getMilestones({ fireProgress: game.metrics.fireProgress, rankName: game.rank.name, rankNumber: game.rank.rankNumber, streak: game.streak, levelsCleared: game.path.filter(level => level.cleared).length, freedomMonths: game.metrics.freedomMonths, lessons: state?.lessons.length ?? 0, progressGain: state ? getProgressSummary(state.snapshots).progressGain : 0 })} />
-
-          <Link href="/invite" className="side-card feedback-teaser invite-teaser"><span>🎁</span><div><strong>Give a friend a month of Pro</strong><small>They get 30 days free, you earn points that pay for your plan.</small></div></Link>
-          {foundingOpen() && <Link href="/pricing" className="side-card feedback-teaser founding-teaser"><span>🏅</span><div><strong>Founding member: ₹{FOUNDING.yearly}/year for {FOUNDING.years} years</strong><small>First {FOUNDING.spots.toLocaleString("en-IN")} members only. Reserve now, no payment until it opens.</small></div></Link>}
-          <Link href="/feedback" className="side-card feedback-teaser"><span>💡</span><div><strong>Got an idea for FIREpath?</strong><small>Tell us — earn points you can use to pay for Pro.</small></div></Link>
-
+        <section className="ov-pair">
           <section className="side-card">
             <div className="side-card-head"><h3><Target size={16} /> Your goals</h3><Link href="/goals" className="text-link">Manage →</Link></div>
             {game.analyses.length ? game.analyses.filter(item => !item.goal.completed_at).slice(0, 4).map(({ goal, analysis }) => <div className="mini-goal" key={goal.id}>
@@ -462,7 +443,6 @@ export default function JourneyPage() {
             </div>) : <p className="side-empty">Home, wedding, education, travel — set a goal and earn +50 XP.</p>}
             {game.analyses.length > 0 && game.analyses.every(item => item.goal.completed_at) && <p className="side-empty">All goals achieved! Set your next one.</p>}
           </section>
-
           <section className="side-card">
             <div className="side-card-head"><h3><Wallet size={16} /> Portfolio mix</h3><Link href="/accounts" className="text-link">Update →</Link></div>
             {game.mix.length ? <>
@@ -470,26 +450,86 @@ export default function JourneyPage() {
               <ul className="mix-list">{game.mix.map((item, index) => <li key={item.label}><i className={`mix-${index % 8}`} />{item.label}<b>{(item.share * 100).toFixed(0)}%</b><span>{money(item.value)}</span></li>)}</ul>
             </> : <p className="side-empty">Add your mutual funds, stocks, FDs, PPF, EPF and gold to see your mix.</p>}
           </section>
+        </section>
 
-          <section className="side-card">
-            <div className="side-card-head"><h3><Sparkles size={16} /> How you earned XP</h3></div>
-            <ul className="xp-list">{game.xp.breakdown.map(item => <li key={item.label}><span>{item.label}</span><b>{item.xp.toLocaleString("en-IN")}</b></li>)}</ul>
-            <p className="side-empty">Fastest XP: monthly check-ins (+60), lessons (+50), clearing levels (+250), achieving goals (+400).</p>
-          </section>
+        {(() => {
+          const why = state?.why;
+          if (!why?.reasons.length) return <a href="/profile?start=why" className="why-card why-empty"><span className="why-emoji">🌅</span><div><p className="eyebrow">NEW · +100 XP</p><h2>Why do you want financial freedom?</h2><p>3 quick questions to find your FIRE style and purpose score.</p></div></a>;
+          const result = getWhyResult(why.reasons, why.note, why.dreamAge);
+          const style = fireStyles[result.style];
+          const yearsLeft = why.dreamAge && game.profile.age ? why.dreamAge - game.profile.age : null;
+          const realReturn = (state?.plan.expected_return ?? 10) - (state?.plan.inflation_rate ?? 6);
+          const needed = yearsLeft !== null ? sipForYears(Math.max(0, game.profile.investableAssets ?? game.profile.assets), game.metrics.fireTarget, realReturn, yearsLeft) : null;
+          const onTrack = game.metrics.fireAge !== null && why.dreamAge !== null && game.metrics.fireAge <= why.dreamAge;
+          return <section className="why-card">
+            <span className="why-emoji">{style.emoji}</span>
+            <div>
+              <p className="eyebrow">YOUR WHY · {style.name.toUpperCase()} · PURPOSE {result.purposeScore}/100</p>
+              <h2>{why.note ? `“${why.note}”` : result.reasons.map(reason => reason.label).slice(0, 2).join(" · ")}</h2>
+              <p>{why.dreamAge ? (onTrack ? `✅ You’re on track to be free by your dream age of ${why.dreamAge}.` : needed !== null ? `🎯 Dream age ${why.dreamAge}: invest about ${money(needed)}/month (now ${money(investingPerMonth(game.profile))}) to get there.` : `🎯 Dream age ${why.dreamAge} is a stretch — Lean or Barista FIRE could bring it within reach.`) : styleTip(result.style, game.profile.currency)}</p>
+            </div>
+            <Link href="/profile" className="text-link">Edit</Link>
+          </section>;
+        })()}
+      </div>}
 
-          {applied && <section className="side-card principles-card">
-            <div className="side-card-head"><h3><BookOpen size={16} /> Principles in action</h3><span className="principles-count">{applied.filter(p => p.earned).length}/{applied.length}</span></div>
-            <p className="side-empty principles-intro">Book ideas you’ve put into practice, earned by what you do, not by reading. +60 XP each.</p>
-            {applied.filter(p => p.earned).map(p => <div key={p.id} className="principle-done"><span>✓</span><div><strong>{p.title}</strong><small>{p.book}</small></div></div>)}
-            {applied.filter(p => !p.earned).sort((a, b) => b.progress - a.progress).slice(0, 3).map(p => <div key={p.id} className="principle-next"><div><strong>{p.title}</strong><small>{p.how} · {p.book}</small></div><div className="score-track"><span style={{ width: `${p.progress * 100}%` }} /></div><small className="principle-progress">{p.progressLabel}</small></div>)}
-          </section>}
+      {tab === "rewards" && <div role="tabpanel" id="panel-rewards" aria-labelledby="tab-rewards" className="ov-panel">
+        <section className="journey-hero">
+          <div className="rank-medal" aria-hidden="true"><Trophy size={30} /><b>{game.rank.rankNumber}</b></div>
+          <div className="rank-copy">
+            <p className="result-kicker" title="Your player rank grows with XP: check-ins, lessons, streaks, goals and levels.">PLAYER RANK {game.rank.rankNumber} OF {RANKS.length} · EARNED WITH XP</p>
+            <h1>{game.rank.name}</h1>
+            <div className="xp-bar" role="progressbar" aria-valuenow={Math.round(game.rank.progress * 100)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${game.rank.progress * 100}%` }} /></div>
+            <p className="xp-line"><b>{game.xp.total.toLocaleString("en-IN")} XP</b>{game.rank.next ? <> · {game.rank.xpToNext.toLocaleString("en-IN")} XP to <b>{game.rank.next}</b></> : " · Max rank reached"}</p>
+          </div>
+          <div className="hero-stats">
+            <div><Flame size={18} /><strong>{game.streak}</strong><span>month investing streak</span></div>
+            <div><Sparkles size={18} /><strong>{game.score.score}</strong><span>FIRE score /100</span></div>
+            <div><Trophy size={18} /><strong>{game.path.filter(level => level.cleared).length}/{PATH_LEVELS}</strong><span>money levels cleared</span></div>
+          </div>
+        </section>
 
-          <section className="side-card">
-            <div className="side-card-head"><h3><Trophy size={16} /> Badges</h3><Link href="/dashboard" className="text-link">All →</Link></div>
-            <div className="mini-badges">{game.badges.map(badge => <span key={badge.name} className={badge.earned ? "earned" : ""} title={badge.description}>{badge.earned ? "🏅" : "🔒"} {badge.name}</span>)}</div>
-          </section>
-        </div>
-      </section>
+        <section className="journey-grid">
+          <div>
+            <section className="path-section">
+              <div className="section-heading"><p className="eyebrow"><MapIcon size={14} /> THE FREEDOM PATH</p><h2>{PATH_LEVELS} levels to financial independence and beyond.</h2><p>Money milestones, cleared by your real finances. Follow them in order: each one makes the next one safer. (Your player rank is separate: it grows with XP from your habits.)</p></div>
+              <ol className="path-list">{game.path.map(level => {
+                const isCurrent = game.current?.id === level.id;
+                return <li key={level.id} className={`path-level${level.cleared ? " cleared" : ""}${isCurrent ? " current" : ""}`}>
+                  <span className="path-node">{level.cleared ? <CheckCircle2 size={18} /> : isCurrent ? level.level : <Lock size={14} />}</span>
+                  <div>
+                    <strong>Level {level.level} · {level.title}</strong>
+                    <small>{level.progressLabel}</small>
+                    {!level.cleared && <div className="score-track"><span style={{ width: `${level.progress * 100}%` }} /></div>}
+                  </div>
+                  <Link href={level.href} className="text-link">{level.cleared ? "Review" : "Go"} →</Link>
+                </li>;
+              })}</ol>
+            </section>
+          </div>
+          <div>
+            <ShareMilestone milestones={getMilestones({ fireProgress: game.metrics.fireProgress, rankName: game.rank.name, rankNumber: game.rank.rankNumber, streak: game.streak, levelsCleared: game.path.filter(level => level.cleared).length, freedomMonths: game.metrics.freedomMonths, lessons: state?.lessons.length ?? 0, progressGain: state ? getProgressSummary(state.snapshots).progressGain : 0 })} />
+
+            <section className="side-card">
+              <div className="side-card-head"><h3><Trophy size={16} /> Badges</h3><Link href="/dashboard" className="text-link">All →</Link></div>
+              <div className="mini-badges">{game.badges.map(badge => <span key={badge.name} className={badge.earned ? "earned" : ""} title={badge.description}>{badge.earned ? "🏅" : "🔒"} {badge.name}</span>)}</div>
+            </section>
+
+            {applied && <section className="side-card principles-card">
+              <div className="side-card-head"><h3><BookOpen size={16} /> Principles in action</h3><span className="principles-count">{applied.filter(p => p.earned).length}/{applied.length}</span></div>
+              <p className="side-empty principles-intro">Book ideas you’ve put into practice, earned by what you do, not by reading. +60 XP each.</p>
+              {applied.filter(p => p.earned).map(p => <div key={p.id} className="principle-done"><span>✓</span><div><strong>{p.title}</strong><small>{p.book}</small></div></div>)}
+              {applied.filter(p => !p.earned).sort((a, b) => b.progress - a.progress).slice(0, 3).map(p => <div key={p.id} className="principle-next"><div><strong>{p.title}</strong><small>{p.how} · {p.book}</small></div><div className="score-track"><span style={{ width: `${p.progress * 100}%` }} /></div><small className="principle-progress">{p.progressLabel}</small></div>)}
+            </section>}
+
+            <section className="side-card">
+              <div className="side-card-head"><h3><Sparkles size={16} /> How you earned XP</h3></div>
+              <ul className="xp-list">{game.xp.breakdown.map(item => <li key={item.label}><span>{item.label}</span><b>{item.xp.toLocaleString("en-IN")}</b></li>)}</ul>
+              <p className="side-empty">Fastest XP: monthly check-ins (+60), lessons (+50), clearing levels (+250), achieving goals (+400).</p>
+            </section>
+          </div>
+        </section>
+      </div>}
     </>}
   </main><Footer /></>;
 }

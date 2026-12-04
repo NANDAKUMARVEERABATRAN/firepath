@@ -1078,3 +1078,33 @@ body.sheet-open{overflow:hidden}
 .chart-tooltip .tip-reward{color:#ffd45c;font-weight:700}
 @media (max-width:560px){.fm-stops small{display:none}.fm-stops li.next small,.fm-stops li:last-child small{display:block}.chart-legend{flex-wrap:wrap;gap:8px 14px}}
 .chart-legend{flex-wrap:wrap;gap:8px 16px;align-items:center}.chart-legend>span:not(.target-pill){white-space:nowrap}
+
+/* Overview: summary card, one "needs attention" box, then Today / Progress / Rewards tabs */
+.ov-summary{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:22px;align-items:center;padding:22px 24px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#142b45 0%,#1c4a5e 60%,#159b72 140%);box-shadow:0 18px 45px #142b4522;margin-bottom:16px}
+.ov-progress{display:flex;flex-direction:column;gap:6px}
+.ov-label,.ov-stats span{font-size:12px;letter-spacing:.4px;color:#b9cbdb;font-weight:600}
+.ov-progress strong{font-family:Manrope,sans-serif;font-size:40px;line-height:1;letter-spacing:-1px}
+.ov-bar{height:10px;border-radius:99px;background:#ffffff26;overflow:hidden}.ov-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3ccf98,#e0a100);min-width:8px;animation:xpgrow 1s ease-out}
+.ov-progress small,.ov-stats small{font-size:12px;color:#b9cbdb}.ov-stats small a{color:#9ff0cf;text-decoration:underline;text-underline-offset:2px}
+.ov-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ov-stats>div,.ov-rank{background:#ffffff12;border:1px solid #ffffff1f;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:3px;text-align:left;color:#fff;font:inherit}
+.ov-stats strong{font-family:Manrope,sans-serif;font-size:19px;display:inline-flex;align-items:center;gap:5px}.ov-stats strong em{font-style:normal;font-size:12px;color:#b9cbdb;margin-left:2px}
+.ov-rank{cursor:pointer;transition:.2s}.ov-rank:hover{background:#ffffff22;border-color:#e0a10088}.ov-rank strong{color:#ffd45c;font-size:16px}
+.ov-attention{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+.ov-attention:empty{display:none}
+.ov-attention-head{display:flex;align-items:center;gap:8px}.ov-attention-head h2{font-family:Manrope,sans-serif;font-size:16px;color:var(--navy);margin:0}
+.ov-attention-head span{min-width:22px;height:22px;padding:0 7px;border-radius:99px;background:#fdecea;color:#b42318;font-size:12px;font-weight:800;display:grid;place-items:center}
+.ov-alert>*{margin:0!important}
+.ov-more{align-self:flex-start;background:none;border:0;padding:4px 0;color:var(--green-dark);font-weight:700;font-size:13px;cursor:pointer}.ov-more:hover{text-decoration:underline}
+.ov-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px;background:#eef3f6;border-radius:16px;margin:6px 0 18px}
+.ov-tabs button{border:0;background:transparent;border-radius:12px;padding:10px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;color:#526273;transition:.2s}
+.ov-tabs button strong{font-family:Manrope,sans-serif;font-size:15px}.ov-tabs button small{font-size:11px;color:#8896a3}
+.ov-tabs button:hover{background:#ffffffaa}
+.ov-tabs button.on{background:#fff;color:var(--navy);box-shadow:0 4px 14px #142b4514}.ov-tabs button.on strong{color:var(--green-dark)}
+.ov-tabs button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.ov-panel{animation:riseIn .35s ease backwards}
+.ov-panel>.journey-grid{margin-top:18px}
+.ov-panel>*+*{margin-top:18px}
+.ov-pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.ov-pair>.side-card{margin:0}
+@media (max-width:860px){.ov-summary{grid-template-columns:1fr}.ov-stats{grid-template-columns:1fr 1fr}.ov-pair{grid-template-columns:1fr}}
+@media (max-width:560px){.ov-summary{padding:18px}.ov-progress strong{font-size:34px}.ov-tabs button small{display:none}.ov-tabs button{padding:9px 4px}}
