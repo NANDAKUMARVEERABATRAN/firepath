@@ -8,6 +8,8 @@ import Footer from "@/components/layout/Footer";
 import Celebration from "@/components/game/Celebration";
 import DailyLesson from "@/components/game/DailyLesson";
 import DailyStreakCard from "@/components/game/DailyStreakCard";
+import MoneyRuleCard from "@/components/game/MoneyRuleCard";
+import { ruleById, ruleProgress } from "@/lib/moneyRule";
 import XpToast from "@/components/game/XpToast";
 import { getLearningStreak, milestoneReached } from "@/lib/learningStreak";
 import FireSlider from "@/components/game/FireSlider";
@@ -150,7 +152,8 @@ export default function JourneyPage() {
     };
   }, [game, state]);
 
-  const coachPick = useMemo(() => (coachSignals ? pickLesson(coachSignals, completedIds) : { lesson: getLessonOfWeek(new Date(), completedIds), reason: null }), [coachSignals, completedIds]);
+  const ruleBooks = useMemo(() => ruleById(state?.moneyRule?.id)?.lessonBooks ?? [], [state?.moneyRule?.id]);
+  const coachPick = useMemo(() => (coachSignals ? pickLesson(coachSignals, completedIds, new Date(), ruleBooks) : { lesson: getLessonOfWeek(new Date(), completedIds), reason: null }), [coachSignals, completedIds, ruleBooks]);
   const todaysLesson = useMemo(() => {
     const base = coachPick.lesson;
     if (!lessonOffset) return base;
@@ -184,6 +187,19 @@ export default function JourneyPage() {
       setReload(value => value + 1);
     });
   }, [state, autoFillTried]);
+
+  // Celebrate a money-rule level-up (remembered per browser), like a rank-up.
+  useEffect(() => {
+    const rule = ruleById(state?.moneyRule?.id);
+    if (!rule || !state) return;
+    const p = ruleProgress(rule, state.checkins);
+    try {
+      const key = `ff-rule-level-${state.userId}-${rule.id}`;
+      const seen = window.localStorage.getItem(key);
+      if (seen && seen !== p.level.name && p.kept > 0 && p.level.min > 0) setCelebrate({ title: `${p.level.emoji} ${p.level.name}: “${rule.title}”`, detail: `You’ve kept your money rule for ${p.kept} months. That’s how an idea from ${rule.book} becomes a habit.` });
+      window.localStorage.setItem(key, p.level.name);
+    } catch { /* storage unavailable */ }
+  }, [state]);
 
   // Celebrate a newly applied principle (remembered per browser), like a rank-up.
   useEffect(() => {
@@ -276,6 +292,8 @@ export default function JourneyPage() {
       <div className="journey-greeting"><h1>{greeting()}{firstName ? `, ${firstName}` : ""} 👋</h1><p>{game.current ? <>Today’s focus: <b>{game.current.title}</b></> : "Fat FIRE reached. Keep it that way."}</p></div>
 
       <DailyStreakCard streak={learningStreak} />
+      {state && <MoneyRuleCard userId={state.userId} ruleId={state.moneyRule?.id ?? null} checkins={state.checkins} savingsRate={game.rate} investing={(game.profile.monthly_investment ?? 0) > 0}
+        onChange={id => { setState(current => current ? { ...current, moneyRule: { id, since: new Date().toLocaleDateString("en-CA"), synced: true } } : current); setToast("📜 Money rule set · +30 XP for every month you keep it"); }} />}
 
       <QuickLog compact onSaved={() => { setLoading(true); setReload(value => value + 1); }} />
 

@@ -6,6 +6,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Trash2, Upload } from "lucide-
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import Celebration from "@/components/game/Celebration";
+import { checkMonth, ruleById, type MonthFacts } from "@/lib/moneyRule";
 import { needsWantsSavings, safeToSpend, smartLimits } from "@/lib/budgetHelpers";
 import QuickLog, { QUICKLOG_CHECKIN_KEY } from "@/components/forms/QuickLog";
 import { createClient } from "@/lib/supabase/client";
@@ -47,6 +48,8 @@ export default function ThisMonthPage() {
   const [usualSpent, setUsualSpent] = useState(0); // average of up to 3 earlier months (or the profile), to spot half-logged months // month the shown limits were set in
   const [logged, setLogged] = useState(false);
   const [history, setHistory] = useState<{ month_start: string; invested: number }[]>([]);
+  const [ruleId, setRuleId] = useState<string | null>(null); // the person's money rule (lib/moneyRule.ts)
+  const [ruleHistory, setRuleHistory] = useState<MonthFacts[]>([]);
   const [salaryColumns, setSalaryColumns] = useState(false);
   const [extraColumn, setExtraColumn] = useState(false); // migration 0035 applied?
   const [source, setSource] = useState("");
@@ -94,6 +97,8 @@ export default function ThisMonthPage() {
       setValued(Array.isArray(profile.data?.valued_categories) ? profile.data.valued_categories : []);
       setValuedColumn(Boolean(profile.data && "valued_categories" in profile.data));
       const rows = checkins.data ?? [];
+      setRuleHistory(rows.map(r => ({ month_start: r.month_start, income: Number(r.income), salary_savings: Number(r.salary_pf ?? 0) + Number(r.salary_pension ?? 0), expenses: Number(r.expenses), invested: Number(r.invested), extra_invested: Number(r.extra_invested ?? 0), auto_filled: Boolean(r.auto_filled) })));
+      { let id: string | null = typeof profile.data?.money_rule === "string" ? profile.data.money_rule : null; if (!id) { try { id = JSON.parse(window.localStorage.getItem(`ff-money-rule-${uid}`) ?? "null")?.id ?? null; } catch { /* storage unavailable */ } } setRuleId(id); }
       setHistory(rows.map(r => ({ month_start: r.month_start, invested: Number(r.invested) + Number(r.extra_invested ?? 0) })));
       setExtraColumn(Boolean(rows[0] && "extra_invested" in rows[0]));
       setCode(countryFromCurrency(profile.data?.currency));
@@ -431,6 +436,12 @@ export default function ThisMonthPage() {
         </div>
         {usualSpent > 0 && spent < usualSpent * 0.5 && <p className="import-warning">🤔 Spending of {money(spent)} is much lower than your usual {money(usualSpent)}. Did you log everything (rent, bills, groceries, shopping)? A half-logged month makes your savings rate look higher than it is.</p>}
         {summary.earned > 0 && <p className="qn-rate-line">Savings rate: <b>{Math.round(summary.savingsRate)}%</b>{summary.fromSalary > 0 ? ` of ${money(summary.earned)} earned (incl. EPF/NPS)` : ""}{summary.leftInBank < 0 ? " · more went out than came in this month" : ""}</p>}
+        {(() => {
+          const rule = ruleById(ruleId);
+          if (!rule || n(form.takeHome) <= 0) return null;
+          const result = checkMonth(rule, { month_start: month, income: n(form.takeHome), salary_savings: summary.fromSalary, expenses: spent, invested: n(form.invested), extra_invested: n(form.extraInvested) }, ruleHistory.filter(h => h.month_start !== month));
+          return <p className={`tm-rule ${result.kept ? "kept" : "missed"}`}>{rule.emoji} <b>Your rule, “{rule.title}”:</b> {result.kept ? "✅ kept this month (+30 XP)." : "not kept yet."} <small>{result.detail}</small></p>;
+        })()}
         {mode === "category" && (() => {
           const split = needsWantsSavings(Object.fromEntries(MONTH_CATEGORIES.map(c => [c.id, shown(c.id)])), n(form.emis), n(form.invested) + n(form.extraInvested) + summary.fromSalary, summary.earned);
           if (!split || split.needs + split.wants === 0) return null;

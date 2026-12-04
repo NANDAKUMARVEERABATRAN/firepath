@@ -25,6 +25,7 @@ export type FinancialState = {
   why: { reasons: string[]; note: string; dreamAge: number | null };
   snapshots: Snapshot[]; // monthly progress history (oldest first)
   cutPlan: CutPlan | null; // "Save more" pledge
+  moneyRule: { id: string; since: string | null; synced: boolean } | null; // "My money rule" (lib/moneyRule.ts); synced = saved in the database
   profileCreated: string | null; // when they started (auto-fill never goes earlier)
   usual: { income: number; investment_income: number; expenses: number; invested: number; debt_paid: number; salary_pf: number; salary_pension: number } | null; // profile defaults
 };
@@ -37,6 +38,13 @@ export function normalizeCutPlan(raw: unknown): CutPlan | null {
   const items: Record<string, number> = Object.fromEntries(Object.entries(value.items ?? {}).map(([key, amount]) => [key, Number(amount)] as const).filter(([, amount]) => Number.isFinite(amount) && amount > 0));
   if (!Object.keys(items).length || !value.committed_at) return null;
   return { items, monthly_total: Number(value.monthly_total ?? Object.values(items).reduce((a, b) => a + b, 0)), baseline_expenses: Number(value.baseline_expenses ?? 0), committed_at: String(value.committed_at), applied: Boolean(value.applied) };
+}
+
+/** The chosen money rule: from the profile (migration 0040), else what this device remembered. */
+function readMoneyRule(data: Record<string, unknown> | null | undefined, userId: string): FinancialState["moneyRule"] {
+  if (data && typeof data.money_rule === "string" && data.money_rule) return { id: data.money_rule, since: typeof data.money_rule_since === "string" ? data.money_rule_since : null, synced: true };
+  if (typeof window === "undefined") return null;
+  try { const raw = JSON.parse(window.localStorage.getItem(`ff-money-rule-${userId}`) ?? "null"); return raw?.id ? { id: String(raw.id), since: raw.since ?? null, synced: false } : null; } catch { return null; }
 }
 
 export const defaultPlan: PlanRow = { retirement_age: 60, inflation_rate: 6, expected_return: 10, withdrawal_rate: 3.5 };
@@ -116,6 +124,7 @@ export async function loadFinancialState(supabase: SupabaseClient, userId: strin
     why: { reasons: Array.isArray(data?.fire_reasons) ? data.fire_reasons : [], note: data?.fire_why_note ?? "", dreamAge: data?.dream_age ? Number(data.dream_age) : null },
     snapshots: snapshotResult.error ? [] : normalizeSnapshots(snapshotResult.data),
     cutPlan: normalizeCutPlan(data?.cut_plan),
+    moneyRule: readMoneyRule(data, userId),
     profileCreated: data?.created_at ?? null,
     usual: data ? { income: Number(data.monthly_income ?? 0), investment_income: Number(data.monthly_investment_income ?? 0), expenses: Number(data.monthly_expenses ?? 0), invested: Number(data.monthly_investment ?? 0), debt_paid: profile?.monthlyDebtPayments ?? 0, salary_pf: Number(data.monthly_salary_pf ?? 0), salary_pension: Number(data.monthly_salary_pension ?? 0) } : null };
 }

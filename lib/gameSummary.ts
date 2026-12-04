@@ -6,6 +6,7 @@ import { analyzeGoal } from "./goals.ts";
 import { getProgressSummary } from "./progress.ts";
 import { principlesInAction } from "./bookCoach.ts";
 import { getLearningStreak } from "./learningStreak.ts";
+import { ruleById, ruleProgress } from "./moneyRule.ts";
 import type { ShareData } from "./household.ts";
 
 /**
@@ -41,6 +42,7 @@ export function xpInputFor(state: FinancialState, profile: FinancialProfile, pat
     }).filter(p => p.earned).length,
     familyMonths,
     learningStreakBest: getLearningStreak(state.lessons.map(l => l.completed_at)).best,
+    ruleKeptMonths: (() => { const rule = ruleById(state.moneyRule?.id); return rule ? ruleProgress(rule, state.checkins).kept : 0; })(),
     loansClosed: state.accounts.filter(a => a.kind === "liability" && a.current_value <= 0).length,
   };
 }

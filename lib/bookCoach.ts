@@ -38,12 +38,15 @@ const RULES: Rule[] = [
 export type LessonPick = { lesson: Lesson; reason: string | null };
 
 /** This week's lesson: the first rule that applies and has a lesson not yet completed; otherwise the usual weekly rotation. */
-export function pickLesson(signals: CoachSignals, completed: string[], date = new Date()): LessonPick {
+export function pickLesson(signals: CoachSignals, completed: string[], date = new Date(), preferBooks: string[] = []): LessonPick {
   for (const rule of RULES) {
     if (!rule.when(signals)) continue;
     const id = rule.lessons.find(l => !completed.includes(l) && lessons.some(x => x.id === l));
     if (id) return { lesson: lessons.find(x => x.id === id)!, reason: rule.why(signals) };
   }
+  // No urgent need: lean towards the book behind the person's chosen money rule.
+  const fromBook = lessons.filter(l => preferBooks.includes(l.book) && !completed.includes(l.id));
+  if (fromBook.length) return { lesson: fromBook[0], reason: `From ${fromBook[0].book}, the book behind your money rule.` };
   return { lesson: getLessonOfWeek(date, completed), reason: null };
 }
 

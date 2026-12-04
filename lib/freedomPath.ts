@@ -214,6 +214,7 @@ export type XpInput = {
   principlesApplied?: number; // book ideas put into practice (lib/bookCoach.ts)
   familyMonths?: number; // months in the last year when every family member logged (lib/household.ts)
   learningStreakBest?: number; // best weekly lesson streak ever, in weeks (lib/learningStreak.ts)
+  ruleKeptMonths?: number; // months the chosen book rule was kept (lib/moneyRule.ts)
   loansClosed?: number; // loans paid off and marked closed (balance 0) in the Debt-free plan
 };
 
@@ -233,6 +234,7 @@ export function getXp(input: XpInput): { total: number; breakdown: XpBreakdown }
     ...(input.leaksPlugged ? [{ label: "Spending leaks plugged", xp: Math.min(10, input.leaksPlugged) * 40 }] : []),
     ...(input.principlesApplied ? [{ label: "Book principles in action", xp: input.principlesApplied * 60 }] : []),
     ...(input.learningStreakBest ? [{ label: "Weekly learning streak", xp: Math.min(52, input.learningStreakBest) * 10 }] : []),
+    ...(input.ruleKeptMonths ? [{ label: "Money rule kept (months)", xp: Math.min(36, input.ruleKeptMonths) * 30 }] : []),
     ...(input.loansClosed ? [{ label: "Loans closed", xp: Math.min(10, input.loansClosed) * 150 }] : []),
     ...(input.familyMonths ? [{ label: "Family months (everyone logged)", xp: Math.min(12, input.familyMonths) * 50 }] : []),
   ];
