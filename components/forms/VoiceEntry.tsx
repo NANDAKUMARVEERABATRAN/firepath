@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { DEFAULT_VOICE_LANG, VOICE_LANGUAGES, isVoiceLang, storeVoiceLang, storedVoiceLang, voiceHint, type VoiceLang } from "@/lib/voiceLanguages";
 import { Mic, MicOff, WandSparkles } from "lucide-react";
 
 type SpeechAlternative = { transcript: string };
@@ -23,7 +24,8 @@ type Props = { hint: string; hindiHint?: string; applyLabel: string; onApply: (t
 export default function VoiceEntry({ hint, hindiHint, applyLabel, onApply }: Props) {
   const [transcript, setTranscript] = useState("");
   const [listening, setListening] = useState(false);
-  const [language, setLanguage] = useState<"en-IN" | "hi-IN">("en-IN");
+  const [language, setLanguage] = useState<VoiceLang>(DEFAULT_VOICE_LANG); // English unless this person picked another language
+  useEffect(() => { setLanguage(storedVoiceLang()); }, []);
   const [message, setMessage] = useState("");
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
@@ -61,8 +63,8 @@ export default function VoiceEntry({ hint, hindiHint, applyLabel, onApply }: Pro
   }
 
   return <div className="voice-entry">
-    <div className="voice-entry-language"><label htmlFor="voice-language">Voice language</label><select id="voice-language" value={language} onChange={event => setLanguage(event.target.value as "en-IN" | "hi-IN")} disabled={listening}><option value="en-IN">English (India)</option><option value="hi-IN">हिन्दी (भारत)</option></select></div>
-    <label className="profile-field"><span>Say it or type it</span><textarea value={transcript} onChange={event => setTranscript(event.target.value)} placeholder={language === "hi-IN" ? hindiHint ?? "अपनी आय, खर्च या निवेश की जानकारी बोलें या लिखें" : hint} rows={2} /></label>
+    <div className="voice-entry-language"><label htmlFor="voice-language">Voice language</label><select id="voice-language" value={language} onChange={event => { const next = event.target.value; if (isVoiceLang(next)) { setLanguage(next); storeVoiceLang(next); } }} disabled={listening}>{VOICE_LANGUAGES.map(l => <option key={l.id} value={l.id}>{l.long}</option>)}</select></div>
+    <label className="profile-field"><span>Say it or type it</span><textarea value={transcript} onChange={event => setTranscript(event.target.value)} placeholder={language === "en-IN" ? hint : language === "hi-IN" ? hindiHint ?? voiceHint(language) : voiceHint(language)} rows={2} /></label>
     <div className="voice-entry-actions"><button type="button" className="voice-mic-button" onClick={toggleListening} aria-pressed={listening}>{listening ? <MicOff size={15} /> : <Mic size={15} />}{listening ? "Stop listening" : "Speak"}</button><button type="button" className="text-link voice-apply" onClick={() => { onApply(transcript); setMessage(""); }} disabled={!transcript.trim()}><WandSparkles size={15} />{applyLabel}</button></div>
     {listening && <p className="voice-feedback" aria-live="polite">Listening… speak clearly, then wait for the transcript.</p>}
     {message && <p className="voice-feedback" role="status">{message}</p>}

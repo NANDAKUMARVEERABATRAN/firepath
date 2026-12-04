@@ -43,9 +43,9 @@ export const QUICK_LOG_SCHEMA = {
 } as const;
 
 export function quickLogInstructions(currency: string, today: string): string {
-  return `You turn one casual line about someone's money into structured data for a personal FIRE (financial independence) app. The text may be English, Hindi or Hinglish. Amounts are in ${currency}. Today is ${today}.
+  return `You turn one casual line about someone's money into structured data for a personal FIRE (financial independence) app. The text may be English, Hindi, Hinglish, Tamil, Telugu or Kannada, often mixed with English words. Amounts are in ${currency}. Today is ${today}.
 Rules:
-- Convert amounts to plain numbers: 1.2L / 1.2 lakh = 120000, 3k = 3000, 2 crore / 2Cr = 20000000, "das hazaar" = 10000.
+- Convert amounts to plain numbers: 1.2L / 1.2 lakh = 120000, 3k = 3000, 2 crore / 2Cr = 20000000, "das hazaar" = 10000, "ஐம்பதாயிரம்" = 50000, "ఒకటిన్నర లక్ష" = 150000, "ಎರಡು ಸಾವಿರ" = 2000. Write notes in English.
 - checkin = THIS MONTH's totals only when stated: income (take-home that reached the bank), salary_pf (EPF/VPF deducted from salary), salary_pension (NPS deducted from salary), investment_income (dividends/interest/rent received), expenses (ONLY if the person states their total spending for the month), invested (SIPs/stocks/PPF etc. paid from the bank this month), debt_paid (loan EMIs this month; NOT a credit-card bill payment, because the purchases on the card are already spending: put a card bill in unclear instead). Use null for anything not mentioned. Never guess.
 - spending = individual purchases or bills (rent, Swiggy, groceries, petrol, school fees…), one entry each, with the best category and a short note (merchant or item). date as YYYY-MM-DD only if a specific day is mentioned, else null. Rent and maintenance are housing; restaurants and food delivery are dining; fuel, cabs and metro are transport; phone, internet and electricity are utilities; shopping, OTT and gym are personal; money to parents is family.
 - Do not put EMIs or investments in spending: EMIs go to checkin.debt_paid, SIPs to checkin.invested.
@@ -133,20 +133,20 @@ export const isEmptyLog = (r: QuickLogResult) => !r.spending.length && !r.holdin
 /* ---------------- Basic mode: on-device parsing when AI is unavailable ---------------- */
 
 const SPEND_RULES: [RegExp, SpendCategory][] = [
-  [/\b(rent|maintenance|society|landlord)\b|किराया/, "housing"],
-  [/\b(swiggy|zomato|restaurant|cafe|café|dinner|lunch|breakfast|takeaway|food delivery|pizza|biryani|starbucks)\b/, "dining"],
-  [/\b(grocer\w*|dmart|d-mart|bigbasket|blinkit|zepto|instamart|vegetables?|kirana|milk|fruits?)\b|राशन|किराना/, "groceries"],
-  [/\b(petrol|diesel|fuel|uber|ola|rapido|cab|taxi|metro|bus|train|auto|toll|fastag|parking)\b|पेट्रोल/, "transport"],
-  [/\b(electric\w*|current bill|wifi|wi-fi|internet|broadband|recharge|mobile bill|phone bill|gas|cylinder|water bill|dth)\b|बिजली/, "utilities"],
-  [/\b(doctor|medicine|medical|hospital|pharmacy|chemist|clinic|dentist|lab test)\b|दवा|डॉक्टर/, "healthcare"],
-  [/\b(insurance|premium|lic)\b/, "insurance"],
-  [/\b(school|fees?|tuition|course|books?|college|coaching)\b|फीस|स्कूल/, "education"],
-  [/\b(parents|mom|mum|dad|father|mother|family|home)\b|परिवार|माता|पिता/, "family"],
-  [/\b(netflix|prime|hotstar|spotify|amazon|flipkart|myntra|shopping|clothes|shoes|gym|movie|salon|haircut|gift)\b/, "personal"],
+  [/\b(rent|maintenance|society|landlord)\b|किराया|வாடகை|అద్దె|ಬಾಡಿಗೆ/, "housing"],
+  [/\b(swiggy|zomato|restaurant|cafe|café|dinner|lunch|breakfast|takeaway|food delivery|pizza|biryani|starbucks)\b|உணவகம்|ஹோட்டல்|హోటల్|రెస్టారెంట్|ಹೋಟೆಲ್|ರೆಸ್ಟೋರೆಂಟ್/, "dining"],
+  [/\b(grocer\w*|dmart|d-mart|bigbasket|blinkit|zepto|instamart|vegetables?|kirana|milk|fruits?)\b|राशन|किराना|மளிகை|காய்கறி|కిరాణా|కూరగాయలు|ದಿನಸಿ|ತರಕಾರಿ/, "groceries"],
+  [/\b(petrol|diesel|fuel|uber|ola|rapido|cab|taxi|metro|bus|train|auto|toll|fastag|parking)\b|पेट्रोल|பெட்ரோல்|டீசல்|ஆட்டோ|பஸ்|పెట్రోల్|డీజిల్|ఆటో|బస్సు|ಪೆಟ್ರೋಲ್|ಡೀಸೆಲ್|ಆಟೋ|ಬಸ್/, "transport"],
+  [/\b(electric\w*|current bill|wifi|wi-fi|internet|broadband|recharge|mobile bill|phone bill|gas|cylinder|water bill|dth)\b|बिजली|மின்சாரம்|கரண்ட்|ரீசார்ஜ்|కరెంట్|విద్యుత్|రీఛార్జ్|ಕರೆಂಟ್|ವಿದ್ಯುತ್|ರೀಚಾರ್ಜ್/, "utilities"],
+  [/\b(doctor|medicine|medical|hospital|pharmacy|chemist|clinic|dentist|lab test)\b|दवा|डॉक्टर|மருந்து|மருத்துவ|டாக்டர்|மருத்துவமனை|మందులు|డాక్టర్|ఆసుపత్రి|ಔಷಧ|ಡಾಕ್ಟರ್|ಆಸ್ಪತ್ರೆ/, "healthcare"],
+  [/\b(insurance|premium|lic)\b|காப்பீடு|இன்சூரன்ஸ்|బీమా|ఇన్సూరెన్స్|ವಿಮೆ|ಇನ್ಶೂರೆನ್ಸ್/, "insurance"],
+  [/\b(school|fees?|tuition|course|books?|college|coaching)\b|फीस|स्कूल|பள்ளி|ஸ்கூல்|ஃபீஸ்|స్కూల్|ఫీజు|ಶಾಲೆ|ಫೀಸ್|ಶುಲ್ಕ/, "education"],
+  [/\b(parents|mom|mum|dad|father|mother|family|home)\b|परिवार|माता|पिता|அம்மா|அப்பா|குடும்பம்|అమ్మ|నాన్న|కుటుంబం|ಅಮ್ಮ|ಅಪ್ಪ|ಕುಟುಂಬ/, "family"],
+  [/\b(netflix|prime|hotstar|spotify|amazon|flipkart|myntra|shopping|clothes|shoes|gym|movie|salon|haircut|gift)\b|ஷாப்பிங்|துணி|షాపింగ్|బట్టలు|ಶಾಪಿಂಗ್|ಬಟ್ಟೆ/, "personal"],
 ];
 
 const HOLDING_RULES: [RegExp, HoldingType][] = [
-  [/\bhome loan|housing loan|mortgage\b/, "home_loan"], [/\b(car|bike|vehicle) loan\b/, "vehicle_loan"], [/\bpersonal loan\b/, "personal_loan"],
+  [/\bhome loan|housing loan|mortgage\b|வீட்டுக் கடன்|வீட்டு கடன்|గృహ రుణం|ಗೃಹ ಸಾಲ|ಮನೆ ಸಾಲ/, "home_loan"], [/\b(car|bike|vehicle) loan\b/, "vehicle_loan"], [/\bpersonal loan\b/, "personal_loan"],
   [/\bgold loan\b/, "gold_loan"], [/\b(education|student) loan\b/, "education_loan"], [/\bcredit card\b/, "credit_card"],
   [/\bppf\b/, "ppf"], [/\b(epf|pf|provident fund|vpf)\b/, "provident_fund"], [/\bnps\b/, "nps"],
   [/\b(mutual funds?|mfs?|sip portfolio)\b/, "mutual_fund"], [/\b(stocks?|shares?|equity|demat)\b/, "stocks"],
@@ -164,24 +164,24 @@ const expandShorthand = (s: string) => s.replace(/(\d+(?:\.\d+)?)\s*(?:l|lac|lac
 export function basicQuickLog(text: string, today: string, readAmount: (s: string) => number | null): QuickLogResult {
   const result: QuickLogResult = { checkin: { income: null, salary_pf: null, salary_pension: null, investment_income: null, expenses: null, invested: null, debt_paid: null }, spending: [], holdings: [], unclear: [] };
   const add = (key: keyof CheckinFields, v: number) => { result.checkin[key] = (result.checkin[key] ?? 0) + v; };
-  const salaryContext = /\b(salary|payslip|ctc|in-hand|in hand)\b|सैलरी|तनख्वाह/i.test(text);
-  for (const raw of text.split(/,(?!\d)|[;\n]|\band\b|\baur\b|\bbhi\b|\+/i)) { // a comma inside "7,200" doesn't split
+  const salaryContext = /\b(salary|payslip|ctc|in-hand|in hand)\b|सैलरी|तनख्वाह|சம்பளம்|జీతం|ಸಂಬಳ/i.test(text);
+  for (const raw of text.split(/,(?!\d)|[;\n]|\band\b|\baur\b|\bbhi\b|\+|மற்றும்|మరియు|ఇంకా|ಮತ್ತು/i)) { // a comma inside "7,200" doesn't split
     const chunk = raw.trim();
     if (!chunk) continue;
     const amount = num(readAmount(expandShorthand(chunk)));
     const lower = chunk.toLowerCase();
     if (amount === null) { if (/\d/.test(chunk)) result.unclear.push(`Couldn’t read the amount in “${chunk.slice(0, 40)}”`); continue; }
     const note = chunk.replace(/[₹]?\s*\d[\d,.]*\s*(k|l|lakh|lac|lacs|cr|crore|thousand|hazaar)?\b/gi, "").replace(/\b(rs|inr|rupees?|pe|par|ka|ki|ke|diya|gaya|aaya|paid|spent|on|for|bill)\b/gi, " ").replace(/\s+/g, " ").trim().slice(0, 60);
-    if (/\b(balance|outstanding|worth|corpus|value|portfolio|total in|have|has)\b/.test(lower)) {
+    if (/\b(balance|outstanding|worth|corpus|value|portfolio|total in|have|has)\b|இருப்பு|மீதம்|బ్యాలెన్స్|బాకీ|ಬ್ಯಾಲೆನ್ಸ್|ಬಾಕಿ/.test(lower)) {
       const type = HOLDING_RULES.find(([re]) => re.test(lower))?.[1] ?? "other_asset";
       result.holdings.push({ name: note.replace(/\b(balance|outstanding|worth|of|in|is|total|value|corpus)\b/gi, " ").replace(/\s+/g, " ").trim() || holdingToAccount(type).label, type, value: amount });
-    } else if (/\b(salary|income|credited|in-hand|in hand)\b|सैलरी/.test(lower)) add("income", amount);
+    } else if (/\b(salary|income|credited|in-hand|in hand)\b|सैलरी|சம்பளம்|வருமானம்|జీతం|ఆదాయం|ಸಂಬಳ|ಆದಾಯ/.test(lower)) add("income", amount);
     else if (/\b(epf|pf|vpf|provident)\b/.test(lower)) add("salary_pf", amount);
     else if (/\bnps\b/.test(lower)) add(salaryContext || /\b(kata|deduct\w*|cut|from salary)\b/.test(lower) ? "salary_pension" : "invested", amount);
-    else if (/\b(sip|invest\w*|mutual fund|stocks?|ppf|deposit(ed)?|rd)\b/.test(lower)) add("invested", amount);
+    else if (/\b(sip|invest\w*|mutual fund|stocks?|ppf|deposit(ed)?|rd)\b|முதலீடு|పెట్టుబడి|ಹೂಡಿಕೆ/.test(lower)) add("invested", amount);
     // A credit-card bill pays for purchases already counted as spending: adding it again would show a false overspend.
     else if (/\b(card bill|credit card|card payment)\b/.test(lower)) result.unclear.push(`Skipped the card bill “${chunk.slice(0, 30)}”: what you bought on the card is already spending`);
-    else if (/\b(emi|loan)\b/.test(lower)) add("debt_paid", amount);
+    else if (/\b(emi|loan)\b|இஎம்ஐ|ஈஎம்ஐ|லோன்|கடன்|ఈఎంఐ|లోన్|అప్పు|ಇಎಂಐ|ಲೋನ್|ಸಾಲ/.test(lower)) add("debt_paid", amount);
     else if (/\b(dividend|interest|rent received|rental income)\b/.test(lower)) add("investment_income", amount);
     else if (/\b(total (spend|spent|expenses?)|spent in total|kharcha total|month(ly)? spend)\b/.test(lower)) add("expenses", amount);
     else result.spending.push({ category: SPEND_RULES.find(([re]) => re.test(lower))?.[1] ?? "other", amount, note: note || "Spending", date: null });

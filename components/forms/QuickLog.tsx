@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { DEFAULT_VOICE_LANG, VOICE_LANGUAGES, storeVoiceLang, storedVoiceLang, type VoiceLang } from "@/lib/voiceLanguages";
 import { Mic, MicOff, Sparkles } from "lucide-react";
 import Celebration from "@/components/game/Celebration";
 import { ProLock, usePro } from "@/components/pro/ProContext";
@@ -35,8 +36,8 @@ export default function QuickLog({ compact = false, autoListen = false, onSaved,
   const [celebrate, setCelebrate] = useState<{ title: string; detail: string } | null>(null);
   const [listening, setListening] = useState(false);
   const [mode, setMode] = useState<"ai" | "basic">("ai");
-  const [lang, setLang] = useState<"en-IN" | "hi-IN">("en-IN");
-  useEffect(() => { try { if (window.localStorage.getItem("ff-voice-lang") === "hi-IN") setLang("hi-IN"); } catch { /* storage unavailable */ } }, []);
+  const [lang, setLang] = useState<VoiceLang>(DEFAULT_VOICE_LANG); // English unless this person picked another language
+  useEffect(() => { setLang(storedVoiceLang()); }, []);
   const recognition = useRef<InstanceType<SpeechCtor> | null>(null);
   const heard = useRef(false); // something was said: read it as soon as listening stops (no extra tap)
   const money = (v: number) => formatCountryMoney(v, code);
@@ -62,16 +63,16 @@ export default function QuickLog({ compact = false, autoListen = false, onSaved,
 
   useEffect(() => () => recognition.current?.stop(), []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!autoListen || !pro) return; let stored: "en-IN" | "hi-IN" = "en-IN"; try { if (window.localStorage.getItem("ff-voice-lang") === "hi-IN") stored = "hi-IN"; } catch { /* storage unavailable */ } toggleMic(stored); }, []);
+  useEffect(() => { if (!autoListen || !pro) return; toggleMic(storedVoiceLang()); }, []);
   useEffect(() => {
     if (listening || !heard.current) return;
     heard.current = false;
     void understand();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listening]);
-  function chooseLang(next: "en-IN" | "hi-IN") { setLang(next); try { window.localStorage.setItem("ff-voice-lang", next); } catch { /* storage unavailable */ } }
+  function chooseLang(next: VoiceLang) { setLang(next); storeVoiceLang(next); }
 
-  function toggleMic(language?: "en-IN" | "hi-IN") {
+  function toggleMic(language?: VoiceLang) {
     const w = window as unknown as { SpeechRecognition?: SpeechCtor; webkitSpeechRecognition?: SpeechCtor };
     const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (!Ctor) { setError("Voice isn’t supported in this browser. Try Chrome, or type instead."); return; }
@@ -150,17 +151,17 @@ export default function QuickLog({ compact = false, autoListen = false, onSaved,
 
   const anyPicked = checkinFields.some(([k]) => pickCheckin[k]) || pickSpend.some(Boolean) || pickHolding.some(Boolean);
 
-  if (!pro) return <ProLock title="Tell FIREpath in one line" text="Type or say “salary 1.2 lakh, rent 25,000, Swiggy 1,800” and it fills everything in. English, Hindi or Hinglish." />;
+  if (!pro) return <ProLock title="Tell FIREpath in one line" text="Type or say “salary 1.2 lakh, rent 25,000, Swiggy 1,800” and it fills everything in. English, हिन्दी, தமிழ், తెలుగు or ಕನ್ನಡ." />;
   return <section className={`quicklog${compact ? " compact" : ""}`}>
     {celebrate && <Celebration title={celebrate.title} detail={celebrate.detail} onClose={() => setCelebrate(null)} />}
-    <div className="quicklog-head"><Sparkles size={18} /><div><h2>Tell FIREpath in one line</h2><p>Type or say it the way you’d text a friend. English, Hindi or Hinglish. You review before anything is saved.</p></div></div>
+    <div className="quicklog-head"><Sparkles size={18} /><div><h2>Tell FIREpath in one line</h2><p>Type or say it the way you’d text a friend: English, हिन्दी, தமிழ், తెలుగు or ಕನ್ನಡ. You review before anything is saved.</p></div></div>
     <div className="quicklog-input">
       <textarea rows={compact ? 2 : 3} maxLength={500} value={text} onChange={e => setText(e.target.value)} placeholder={`e.g. ${EXAMPLES[0]}`} aria-label="Describe your money in one line" />
       <button type="button" className={`quicklog-mic${listening ? " on" : ""}`} onClick={() => toggleMic()} aria-label={listening ? "Stop listening" : "Speak instead"}>{listening ? <MicOff size={18} /> : <Mic size={18} />}</button>
     </div>
     <div className="quicklog-voice-row">
       {listening ? <span className="quicklog-listening" aria-live="polite"><i /><i /><i /> Listening… say it like you’d text a friend</span> : <button type="button" className="quicklog-speak" onClick={() => toggleMic()}><Mic size={16} /> Tap and speak</button>}
-      <span className="quicklog-lang" role="group" aria-label="Voice language">{([["en-IN", "English"], ["hi-IN", "हिन्दी"]] as const).map(([id, label]) => <button key={id} type="button" className={lang === id ? "on" : ""} aria-pressed={lang === id} onClick={() => chooseLang(id)} disabled={listening}>{label}</button>)}</span>
+      <span className="quicklog-lang" role="group" aria-label="Voice language">{VOICE_LANGUAGES.map(({ id, label }) => <button key={id} type="button" className={lang === id ? "on" : ""} aria-pressed={lang === id} onClick={() => chooseLang(id)} disabled={listening}>{label}</button>)}</span>
     </div>
     {!result && <div className="quicklog-examples">{EXAMPLES.map(ex => <button key={ex} type="button" onClick={() => setText(ex)}>{ex}</button>)}</div>}
     <div className="quicklog-actions">
