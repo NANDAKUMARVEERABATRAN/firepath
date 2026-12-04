@@ -6,6 +6,8 @@ import { Landmark, Plus, Trash2 } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import Celebration from "@/components/game/Celebration";
+import VoiceEntry from "@/components/forms/VoiceEntry";
+import { parseSpokenLoans, type SpokenLoan } from "@/lib/loanVoice";
 import { createClient } from "@/lib/supabase/client";
 import { loadFinancialState, type FinancialState } from "@/lib/financialState";
 import { getFireScore } from "@/lib/fireScore";
@@ -34,6 +36,7 @@ export default function DebtPage() {
   const [strategy, setStrategy] = useState<Strategy>("avalanche");
   const [scope, setScope] = useState<PrepayScope>("costly");
   const [celebrate, setCelebrate] = useState<{ title: string; detail: string } | null>(null);
+  const [spoken, setSpoken] = useState<SpokenLoan[]>([]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -102,6 +105,25 @@ export default function DebtPage() {
     setReload(v => v + 1);
   }
 
+  /** Loans heard by voice: update the only open loan of the same kind, otherwise add a new one. */
+  async function saveSpoken() {
+    const supabase = createClient();
+    if (!supabase || !state) return;
+    setSaving(true);
+    let done = 0;
+    for (const l of spoken) {
+      const same = open.filter(a => a.category === l.category);
+      const patch = { ...(l.balance ? { current_value: l.balance } : {}), ...(l.rate ? { interest_rate: l.rate } : {}), ...(l.emi ? { monthly_payment: l.emi } : {}), updated_at: new Date().toISOString() };
+      const { error } = same.length === 1
+        ? await supabase.from("financial_accounts").update(patch).eq("id", same[0].id)
+        : l.balance ? await supabase.from("financial_accounts").insert({ user_id: state.userId, kind: "liability", category: l.category, name: l.name, current_value: l.balance, interest_rate: l.rate, monthly_payment: l.emi ?? 0, is_high_interest: HIGH_INTEREST.has(l.category) || (l.rate ?? 0) >= 12, fire_treatment: "excluded" }) : { error: null };
+      if (error) { setMessage(error.message); break; }
+      done += 1;
+    }
+    setSaving(false); setSpoken([]);
+    if (done) { setMessage(`✅ Saved ${done} loan${done === 1 ? "" : "s"} from your voice. Check the numbers below.`); setReload(v => v + 1); }
+  }
+
   async function markClosed(id: string, name: string) {
     const supabase = createClient();
     if (!supabase) return;
@@ -133,6 +155,14 @@ export default function DebtPage() {
       <section className="debt-card">
         <div className="debt-head"><div><h2>Your loans</h2><p>Outstanding amount, interest rate and EMI. Exact rates make the plan right. Find them in your loan statement or bank app.</p></div>
           <button type="button" className="button button-secondary" onClick={() => setAdding(a => !a)}><Plus size={16} /> Add a loan</button></div>
+
+        <details className="qn-voice debt-voice" open={!open.length}><summary>🎙️ Say your loans instead of typing</summary>
+          <VoiceEntry hint="e.g. personal loan 3 lakh at 14 percent EMI 10k, credit card 80 thousand, home loan 24 lakh 8.5% EMI 32,000" hindiHint="जैसे: होम लोन 24 लाख 8.5 प्रतिशत, किस्त 32 हज़ार" applyLabel="Read my loans" onApply={text => { const found = parseSpokenLoans(text); setSpoken(found); setMessage(found.length ? "" : "Couldn’t find a loan in that. Say the loan type and amount, e.g. “car loan 4 lakh EMI 12k”."); }} />
+          {spoken.length > 0 && <div className="debt-spoken">
+            {spoken.map((l, i) => { const same = open.filter(a => a.category === l.category); return <div key={i} className="ql-row"><span>{EMOJI[l.category] ?? "🧾"} {l.name}{same.length === 1 ? <small> · updates “{same[0].name}”</small> : <small> · new</small>}</span><b>{l.balance ? money(l.balance) : "—"}</b><em>{l.rate ? `${l.rate}%` : "rate ?"} · {l.emi ? `EMI ${money(l.emi)}` : "EMI ?"}</em><button type="button" className="icon-button" aria-label="Remove" onClick={() => setSpoken(list => list.filter((_, j) => j !== i))}>×</button></div>; })}
+            <div className="debt-actions"><button type="button" className="button button-primary" disabled={saving} onClick={() => void saveSpoken()}>{saving ? "Saving…" : `Save ${spoken.length} loan${spoken.length === 1 ? "" : "s"}`}</button><button type="button" className="text-link" onClick={() => setSpoken([])}>Cancel</button></div>
+          </div>}
+        </details>
 
         {adding && <div className="debt-add">
           <div className="debt-cats">{CATEGORIES.map(c => <button key={c} type="button" className={`preset-chip${fresh.category === c ? " on" : ""}`} aria-pressed={fresh.category === c} onClick={() => setFresh(f => ({ ...f, category: c }))}>{EMOJI[c]} {loanLabel(c)}</button>)}</div>

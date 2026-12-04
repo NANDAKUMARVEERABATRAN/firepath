@@ -17,10 +17,10 @@ const EXAMPLES = ["Salary 1.2 lakh aaya, PF 7,200 kata, rent 25,000, SIP 25,000"
 const today = () => new Date().toLocaleDateString("en-CA");
 const monthStart = (date = today()) => `${date.slice(0, 7)}-01`;
 
-type SpeechCtor = new () => { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
+type SpeechCtor = new () => { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: ((e?: { error?: string }) => void) | null };
 
 /** "Tell FIREpath in one line": AI turns a sentence into check-in fields, spending entries and balances to review. */
-export default function QuickLog({ compact = false, onSaved, onCheckinFields, onSpends }: { compact?: boolean; onSaved?: () => void; /** On the This month page: put check-in numbers into the form instead of saving them. */ onCheckinFields?: (fields: Partial<Record<keyof CheckinFields, number>>) => void; /** Not tracking a category budget: add spends to the month's total instead of saving entries. */ onSpends?: (total: number) => void }) {
+export default function QuickLog({ compact = false, autoListen = false, onSaved, onCheckinFields, onSpends }: { compact?: boolean; /** Start listening as soon as it opens (the 🎙️ button in the app bar). */ autoListen?: boolean; onSaved?: () => void; /** On the This month page: put check-in numbers into the form instead of saving them. */ onCheckinFields?: (fields: Partial<Record<keyof CheckinFields, number>>) => void; /** Not tracking a category budget: add spends to the month's total instead of saving entries. */ onSpends?: (total: number) => void }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -35,7 +35,10 @@ export default function QuickLog({ compact = false, onSaved, onCheckinFields, on
   const [celebrate, setCelebrate] = useState<{ title: string; detail: string } | null>(null);
   const [listening, setListening] = useState(false);
   const [mode, setMode] = useState<"ai" | "basic">("ai");
+  const [lang, setLang] = useState<"en-IN" | "hi-IN">("en-IN");
+  useEffect(() => { try { if (window.localStorage.getItem("ff-voice-lang") === "hi-IN") setLang("hi-IN"); } catch { /* storage unavailable */ } }, []);
   const recognition = useRef<InstanceType<SpeechCtor> | null>(null);
+  const heard = useRef(false); // something was said: read it as soon as listening stops (no extra tap)
   const money = (v: number) => formatCountryMoney(v, code);
   const { pro } = usePro();
 
@@ -58,17 +61,26 @@ export default function QuickLog({ compact = false, onSaved, onCheckinFields, on
   }
 
   useEffect(() => () => recognition.current?.stop(), []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!autoListen || !pro) return; let stored: "en-IN" | "hi-IN" = "en-IN"; try { if (window.localStorage.getItem("ff-voice-lang") === "hi-IN") stored = "hi-IN"; } catch { /* storage unavailable */ } toggleMic(stored); }, []);
+  useEffect(() => {
+    if (listening || !heard.current) return;
+    heard.current = false;
+    void understand();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listening]);
+  function chooseLang(next: "en-IN" | "hi-IN") { setLang(next); try { window.localStorage.setItem("ff-voice-lang", next); } catch { /* storage unavailable */ } }
 
-  function toggleMic() {
+  function toggleMic(language?: "en-IN" | "hi-IN") {
     const w = window as unknown as { SpeechRecognition?: SpeechCtor; webkitSpeechRecognition?: SpeechCtor };
     const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (!Ctor) { setError("Voice isn’t supported in this browser. Try Chrome, or type instead."); return; }
     if (listening) { recognition.current?.stop(); return; }
     const rec = new Ctor();
-    rec.lang = "en-IN"; rec.interimResults = false; rec.continuous = false;
-    rec.onresult = e => { const said = Array.from(e.results).map(r => r[0].transcript).join(" "); setText(current => (current ? `${current}, ${said}` : said)); };
+    rec.lang = language ?? lang; rec.interimResults = false; rec.continuous = false;
+    rec.onresult = e => { const said = Array.from(e.results).map(r => r[0].transcript).join(" "); heard.current = true; setText(current => (current ? `${current}, ${said}` : said)); };
     rec.onend = () => setListening(false);
-    rec.onerror = () => setListening(false);
+    rec.onerror = (e?: { error?: string }) => { setListening(false); if (e?.error === "not-allowed") setError("Microphone access is blocked. Allow it for FIREpath in your phone settings, or type instead."); };
     recognition.current = rec; setListening(true); setError(""); rec.start();
   }
 
@@ -144,7 +156,11 @@ export default function QuickLog({ compact = false, onSaved, onCheckinFields, on
     <div className="quicklog-head"><Sparkles size={18} /><div><h2>Tell FIREpath in one line</h2><p>Type or say it the way you’d text a friend. English, Hindi or Hinglish. You review before anything is saved.</p></div></div>
     <div className="quicklog-input">
       <textarea rows={compact ? 2 : 3} maxLength={500} value={text} onChange={e => setText(e.target.value)} placeholder={`e.g. ${EXAMPLES[0]}`} aria-label="Describe your money in one line" />
-      <button type="button" className={`quicklog-mic${listening ? " on" : ""}`} onClick={toggleMic} aria-label={listening ? "Stop listening" : "Speak instead"}>{listening ? <MicOff size={18} /> : <Mic size={18} />}</button>
+      <button type="button" className={`quicklog-mic${listening ? " on" : ""}`} onClick={() => toggleMic()} aria-label={listening ? "Stop listening" : "Speak instead"}>{listening ? <MicOff size={18} /> : <Mic size={18} />}</button>
+    </div>
+    <div className="quicklog-voice-row">
+      {listening ? <span className="quicklog-listening" aria-live="polite"><i /><i /><i /> Listening… say it like you’d text a friend</span> : <button type="button" className="quicklog-speak" onClick={() => toggleMic()}><Mic size={16} /> Tap and speak</button>}
+      <span className="quicklog-lang" role="group" aria-label="Voice language">{([["en-IN", "English"], ["hi-IN", "हिन्दी"]] as const).map(([id, label]) => <button key={id} type="button" className={lang === id ? "on" : ""} aria-pressed={lang === id} onClick={() => chooseLang(id)} disabled={listening}>{label}</button>)}</span>
     </div>
     {!result && <div className="quicklog-examples">{EXAMPLES.map(ex => <button key={ex} type="button" onClick={() => setText(ex)}>{ex}</button>)}</div>}
     <div className="quicklog-actions">

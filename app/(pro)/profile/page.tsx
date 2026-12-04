@@ -346,7 +346,7 @@ export default function ProfilePage() {
             <span className="qn-row-emoji">🔗</span><span className="qn-row-q">From your Portfolio{portfolio.hasAssets ? ` · FIRE money ${cash(portfolio.fireAccessible)} · ${CUR === "IN" ? "EPF/PPF/NPS" : "gratuity/pension"} ${cash(portfolio.laterRetirement)} · home & other ${cash(portfolio.home + portfolio.otherOutside)}` : ""}{portfolio.hasLoans ? ` · loans ${cash(portfolio.totalLiabilities)}` : ""}</span><b>Edit there</b><Pencil size={14} />
           </Link>}
         </div>)}
-        <details className="qn-voice"><summary>🎙️ Update several answers by voice</summary><VoiceEntry hint="For example: income 1.2 lakh, expenses 65 thousand, monthly investment 30000, emergency fund 2.6 lakh" hindiHint="आमदनी 1.2 लाख, खर्च 65 हज़ार, मासिक निवेश 30000" applyLabel="Fill answers" onApply={applyVoiceEntry} /></details>
+        <details className="qn-voice" open><summary>🎙️ Update several answers by voice</summary><VoiceEntry hint="For example: income 1.2 lakh, expenses 65 thousand, monthly investment 30000, emergency fund 2.6 lakh" hindiHint="आमदनी 1.2 लाख, खर्च 65 हज़ार, मासिक निवेश 30000" applyLabel="Fill answers" onApply={applyVoiceEntry} /></details>
         {message && <p className="profile-status" role="status">{message}</p>}
         <div className="qn-save">
           <button type="button" className="button button-primary" onClick={() => void save()} disabled={saving || !profile.age}>{saving ? "Saving…" : "Save my profile"}</button>

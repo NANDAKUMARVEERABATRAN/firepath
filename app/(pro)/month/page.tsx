@@ -6,6 +6,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Trash2, Upload } from "lucide-
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import Celebration from "@/components/game/Celebration";
+import { needsWantsSavings, safeToSpend, smartLimits } from "@/lib/budgetHelpers";
 import QuickLog, { QUICKLOG_CHECKIN_KEY } from "@/components/forms/QuickLog";
 import { createClient } from "@/lib/supabase/client";
 import { countryFromCurrency, formatCountryMoney, getCountry, type CountryCode } from "@/lib/country";
@@ -307,6 +308,7 @@ export default function ThisMonthPage() {
         <p className="tm-help">Everything you spent except investing and loan EMIs (those come next).</p>
         {mode === "total" ? <>
           <div className="tm-grid one"><Amount label="Total spent this month" value={form.spentTotal} onChange={set("spentTotal")} symbol={country.symbol} /></div>
+          {!n(form.spentTotal) && usualSpent > 0 && <button type="button" className="tm-same" onClick={() => set("spentTotal")(String(Math.round(usualSpent)))}>↺ About the same as usual? Use {money(usualSpent)}, then adjust</button>}
           {categoryTotal > 0 && Math.abs(categoryTotal - n(form.spentTotal)) > 1 && <p className="import-warning">Your categories add up to {money(categoryTotal)}. <button type="button" className="text-link tm-inline" onClick={() => setMode("category")}>Use categories instead</button></p>}
           <p className="tm-hint">Want to see where your money goes, with limits and charts? Switch to <b>By category (budget)</b>. FIREpath remembers your choice.</p>
         </> : <>
@@ -315,10 +317,22 @@ export default function ThisMonthPage() {
             {!editLimits && <button type="button" className="button button-secondary tm-edit-limits" onClick={() => { setEditLimits(true); setLimitDraft({}); }}>✏️ {Object.keys(limits).length ? "Edit limits" : "Set limits"}</button>}
           </div>
           {editLimits && <div className="tm-limit-tools">
+            {prevMonths.length > 0 && <button type="button" onClick={() => { const smart = smartLimits(prevMonths, valued, MONTH_CATEGORIES.map(c => c.id)); draftAll(c => smart[c] ?? 0); }}>🧠 Suggest from my last {prevMonths.length === 1 ? "month" : `${prevMonths.length} months`}</button>}
             <button type="button" onClick={() => draftAll(c => (limits[c] ?? 0) * 1.06)} disabled={!Object.keys(limits).length}>📈 +6% for inflation</button>
             <button type="button" onClick={() => draftAll(c => shown(c))}>🧾 Use this month’s spending</button>
             <button type="button" onClick={() => draftAll(() => 0)}>✕ Clear all</button>
           </div>}
+          {categoryTotal === 0 && prevSums && <button type="button" className="tm-same" onClick={() => setTyped(Object.fromEntries(MONTH_CATEGORIES.filter(c => prevSums[c.id].total > 0).map(c => [c.id, String(Math.round(prevSums[c.id].total))])))}>↺ Same as last month? Copy {money(spendingTotal(prevSums))} by category, then fix what changed</button>}
+          {isCurrent && !editLimits && (() => {
+            const sts = safeToSpend(limits as Record<string, number>, Object.fromEntries(MONTH_CATEGORIES.map(c => [c.id, shown(c.id)])));
+            if (!sts) return null;
+            return <div className={`tm-safe${sts.over ? " over" : sts.perDay * sts.daysLeft < sts.limitTotal * 0.15 ? " low" : ""}`}>
+              <span className="tm-safe-emoji">{sts.over ? "🛑" : "🟢"}</span>
+              <div><small>SAFE TO SPEND</small><strong>{sts.over ? `${money(-sts.left)} over your limits` : `${money(sts.left)} left`}</strong>
+                <span>{sts.over ? "Pause the flexible spending until next month, or raise a limit you set too tight." : `About ${money(sts.perDay)} a day for the next ${sts.daysLeft} day${sts.daysLeft === 1 ? "" : "s"}, within your ${money(sts.limitTotal)} of limits.`}</span></div>
+              <i className="tm-safe-bar"><b style={{ width: `${Math.min(100, (sts.spentInLimits / sts.limitTotal) * 100)}%` }} /></i>
+            </div>;
+          })()}
           <div className="tm-cat tm-cat-headings" aria-hidden="true"><span>Category</span><span>Spent this month</span><span>{editLimits ? "Monthly limit" : "Limit"}</span></div>
           <div className="tm-cats">{MONTH_CATEGORIES.map(c => {
             const value = shown(c.id), limit = limits[c.id] ?? 0, sum = sums[c.id];
@@ -417,6 +431,17 @@ export default function ThisMonthPage() {
         </div>
         {usualSpent > 0 && spent < usualSpent * 0.5 && <p className="import-warning">🤔 Spending of {money(spent)} is much lower than your usual {money(usualSpent)}. Did you log everything (rent, bills, groceries, shopping)? A half-logged month makes your savings rate look higher than it is.</p>}
         {summary.earned > 0 && <p className="qn-rate-line">Savings rate: <b>{Math.round(summary.savingsRate)}%</b>{summary.fromSalary > 0 ? ` of ${money(summary.earned)} earned (incl. EPF/NPS)` : ""}{summary.leftInBank < 0 ? " · more went out than came in this month" : ""}</p>}
+        {mode === "category" && (() => {
+          const split = needsWantsSavings(Object.fromEntries(MONTH_CATEGORIES.map(c => [c.id, shown(c.id)])), n(form.emis), n(form.invested) + n(form.extraInvested) + summary.fromSalary, summary.earned);
+          if (!split || split.needs + split.wants === 0) return null;
+          return <div className="tm-split">
+            <div className="tm-split-bar" role="img" aria-label={`Needs ${Math.round(split.needsPct)}%, wants ${Math.round(split.wantsPct)}%, savings ${Math.round(split.savingsPct)}% of what you earned`}>
+              <span className="needs" style={{ width: `${Math.min(100, split.needsPct)}%` }} /><span className="wants" style={{ width: `${Math.min(100, split.wantsPct)}%` }} /><span className="savings" style={{ width: `${Math.min(100, split.savingsPct)}%` }} />
+            </div>
+            <div className="tm-split-legend"><span><i className="needs" />Needs + EMIs <b>{Math.round(split.needsPct)}%</b></span><span><i className="wants" />Wants <b>{Math.round(split.wantsPct)}%</b></span><span><i className="savings" />Saved <b>{Math.round(split.savingsPct)}%</b></span></div>
+            <p>{split.verdict} <small>Guide: 50% needs · 30% wants · 20%+ saved.</small></p>
+          </div>;
+        })()}
         <label className="tm-field"><span>A note to future you (optional)</span><textarea rows={2} maxLength={500} value={form.note} placeholder="e.g. Diwali shopping, bonus month, new SIP started" onChange={e => set("note")(e.target.value)} /></label>
         <button type="button" className="button button-primary tm-save" disabled={saving || n(form.takeHome) <= 0} onClick={() => void saveMonth()}>{saving ? "Saving…" : logged ? `Update ${monthName.split(" ")[0]}` : `Save ${monthName.split(" ")[0]} (+60 XP)`}</button>
       </section>

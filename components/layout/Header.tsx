@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { REFERRAL_KEY } from "@/lib/subscription";
 import { FAMILY_FIRE_ENABLED, FAMILY_JOIN_KEY } from "@/lib/household";
 import { usePathname } from "next/navigation";
-import { Flame, Menu, PiggyBank, Plus, TrendingUp, UserRound, Wallet, X } from "lucide-react";
+import { Flame, Menu, Mic, PiggyBank, Plus, TrendingUp, UserRound, Wallet, X } from "lucide-react";
+import VoiceSheet from "@/components/forms/VoiceSheet";
 import AuthButton from "@/components/auth/AuthButton";
 import { COUNTRIES, ENABLED_COUNTRIES } from "@/lib/country";
 import { useCountry } from "@/lib/useCountry";
@@ -33,6 +34,7 @@ const HUB_HINTS: Record<string, string> = { home: "Your progress, score and less
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  const [voice, setVoice] = useState(false);
   const pathname = usePathname();
   const { country, setCountry } = useCountry();
   const isLanding = pathname === "/";
@@ -66,6 +68,7 @@ export default function Header() {
             {ENABLED_COUNTRIES.length > 1 && <div className="country-switch" role="group" aria-label="Country">
               {ENABLED_COUNTRIES.map(code => <button key={code} type="button" aria-pressed={country.code === code} className={country.code === code ? "on" : ""} onClick={() => setCountry(code)} title={`${COUNTRIES[code].name} · ${COUNTRIES[code].currency}`}><b>{COUNTRIES[code].code === "IN" ? "₹" : "AED"}</b><span>{COUNTRIES[code].name}</span></button>)}
             </div>}
+            {!isLanding && <button type="button" className="nav-log nav-voice" onClick={() => setVoice(true)}><Mic size={15} /> Say it</button>}
             <Link href="/month" className="nav-log"><Plus size={15} /> Log month</Link>
             <AuthButton />
           </div>
@@ -77,10 +80,11 @@ export default function Header() {
       {hub && <nav className="hub-tabs" aria-label={`${hub.label} pages`}><div className="container">
         {hub.pages.map(p => <Link key={p.href} href={p.href} className={pathname === p.href ? "active" : undefined} aria-current={pathname === p.href ? "page" : undefined}>{p.label}</Link>)}
       </div></nav>}
+      {voice && <VoiceSheet onClose={() => setVoice(false)} />}
       {!isLanding && (
         <nav className="tab-bar" aria-label="App">
           {HUBS.slice(0, 2).map(h => <Link key={h.id} href={h.href} className={hub?.id === h.id ? "active" : undefined}><h.icon size={20} /><span>{h.label}</span></Link>)}
-          <Link href="/month" className="tab-log" aria-label="Log this month"><span className="tab-log-btn"><Plus size={24} /></span><span>Log</span></Link>
+          <button type="button" className="tab-log" aria-label="Say it: log money by voice" onClick={() => setVoice(true)}><span className="tab-log-btn"><Mic size={24} /></span><span>Say it</span></button>
           {HUBS.slice(2).map(h => <Link key={h.id} href={h.href} className={hub?.id === h.id ? "active" : undefined}><h.icon size={20} /><span>{h.label}</span></Link>)}
         </nav>
       )}
