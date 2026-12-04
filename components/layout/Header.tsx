@@ -23,13 +23,13 @@ const HUBS = [
     { href: "/month", label: "This month" }, { href: "/trends", label: "Trends" }, { href: "/save-more", label: "Save more" }, { href: "/tax", label: "Tax planner" },
   ] },
   { id: "wealth", label: "Wealth", icon: Wallet, href: "/accounts", pages: [
-    { href: "/accounts", label: "Portfolio" }, { href: "/goals", label: "Goals" }, { href: "/plan", label: "FIRE plan" },
+    { href: "/accounts", label: "Portfolio" }, { href: "/debt", label: "Debt-free plan" }, { href: "/goals", label: "Goals" }, { href: "/plan", label: "FIRE plan" },
   ] },
   { id: "me", label: "Me", icon: UserRound, href: "/profile", pages: [
     { href: "/profile", label: "Profile" }, ...(FAMILY_FIRE_ENABLED ? [{ href: "/family", label: "Family FIRE" }] : []), { href: "/invite", label: "Invite friends" }, { href: "/feedback", label: "Ideas & rewards" }, { href: "/account", label: "Subscription" }, { href: "/pricing", label: "Pro plan" },
   ] },
 ];
-const HUB_HINTS: Record<string, string> = { home: "Your progress, score and lessons", money: "This month, trends and saving", wealth: "What you own, your goals and FIRE plan", me: "Profile, rewards and subscription" };
+const HUB_HINTS: Record<string, string> = { home: "Your progress, score and lessons", money: "This month, trends and saving", wealth: "What you own, your loans, goals and FIRE plan", me: "Profile, rewards and subscription" };
 
 export default function Header() {
   const [open, setOpen] = useState(false);

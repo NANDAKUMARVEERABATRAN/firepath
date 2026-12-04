@@ -929,3 +929,52 @@ a,button{-webkit-tap-highlight-color:transparent}
   .streak-flame.lit span,.xp-toast,.xp-bar span,.score-track span,.journey-page>section,.journey-page>a,.journey-page>.journey-grid,.rank-medal,.tab-bar a.active svg{animation:none!important}
   .button:active,.qn-choice:active,.tab-bar a:active{transform:none}
 }
+
+/* ---------- Debt-free plan ---------- */
+.debt-page{padding-top:28px;padding-bottom:110px}
+.debt-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin:0 0 16px;box-shadow:0 10px 30px #142b450a}
+.debt-card h2{font-family:Manrope,sans-serif;color:var(--navy);font-size:20px;margin:0 0 6px}
+.debt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}.debt-head p{margin:0;color:var(--muted);font-size:13px;max-width:560px}
+.debt-page .preset-chip.on{background:var(--pale);border-color:var(--green);color:var(--green-dark);font-weight:700}
+.debt-add{margin-top:14px;padding:14px;border-radius:14px;background:var(--bg)}
+.debt-cats,.debt-chips{display:flex;flex-wrap:wrap;gap:8px}
+.debt-fields{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.debt-fields.compact{grid-template-columns:repeat(3,1fr)}
+.debt-fields label,.debt-extra{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:var(--muted)}
+.debt-fields input,.debt-extra input{border:1px solid #dce5e8;border-radius:10px;padding:10px 12px;font-size:15px;color:var(--navy);background:#fff;min-width:0}
+.debt-fields input:focus,.debt-extra input:focus{outline:2px solid #159b7240;border-color:var(--green)}
+.debt-actions{display:flex;align-items:center;gap:14px;margin-top:10px;flex-wrap:wrap}.debt-actions .icon-button{margin-left:auto}
+.debt-empty{display:flex;gap:14px;align-items:center;margin-top:14px;padding:16px;border-radius:14px;background:var(--pale)}.debt-empty span{font-size:30px}.debt-empty div{display:flex;flex-direction:column;gap:3px}.debt-empty small{color:var(--muted)}
+.debt-list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:12px}
+.debt-loan{border:1px solid var(--line);border-radius:14px;padding:14px;border-left:5px solid #9fb3c2}
+.debt-loan.costly{border-left-color:#ff7a2b;background:linear-gradient(90deg,#fff6ee 0%,#fff 40%)}
+.debt-loan-top{display:flex;align-items:center;gap:12px}.debt-loan-top div{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.debt-loan-top small{color:var(--muted);font-size:12px}
+.debt-emoji{font-size:26px;width:44px;height:44px;border-radius:12px;background:var(--bg);display:grid;place-items:center;flex:none}
+.debt-tag{font-size:11px;font-weight:800;padding:5px 10px;border-radius:99px;white-space:nowrap}.debt-tag.hot{background:#ffe7d6;color:#b4531a}.debt-tag.calm{background:#e8f0f5;color:#4b6477}
+.debt-warn{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#fdecec;color:#9b3434;font-size:13px}
+.debt-hint{margin:12px 0 0;color:var(--muted);font-size:13px;line-height:1.6}
+.debt-trophies{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}.debt-trophies strong{width:100%;font-size:13px;color:var(--navy)}
+.debt-trophies span{display:inline-flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:99px;background:linear-gradient(135deg,#fff4d6,#ffe6a8);color:#7a5200;font-size:12px;font-weight:700}
+.debt-trophies button{border:0;background:#ffffff99;border-radius:50%;width:20px;height:20px;cursor:pointer;color:#7a5200;line-height:1}
+.debt-stats,.debt-result{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 16px}
+.debt-stats article,.debt-result article{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.debt-stats span,.debt-result span{font-size:12px;color:var(--muted);font-weight:700}
+.debt-stats strong,.debt-result strong{font-family:Manrope,sans-serif;font-size:22px;color:var(--navy)}
+.debt-stats small,.debt-result small{font-size:12px;color:var(--muted)}
+.debt-stats article.warn{border-color:#ffd29a;background:#fffaf1}.debt-stats article.bad{border-color:#f3b4b4;background:#fff5f5}.debt-stats article.bad strong{color:#a33a3a}
+.debt-planner .debt-controls{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.debt-extra input{max-width:220px;font-size:18px;font-weight:700}
+.debt-toggle{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
+.debt-toggle button{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:border-color .2s,background .2s}
+.debt-toggle button b{color:var(--navy);font-size:14px}.debt-toggle button small{color:var(--muted);font-size:12px;line-height:1.45}
+.debt-toggle button.on{border-color:var(--green);background:var(--pale);box-shadow:0 4px 14px #159b721f}
+.debt-result{margin-top:16px}
+.debt-result article.big{background:linear-gradient(135deg,#142b45,#1c4a5e);border:0}.debt-result article.big span,.debt-result article.big small{color:#b9d3e0}.debt-result article.big strong{color:#ffe08a;font-size:26px}
+.debt-road{list-style:none;padding:0;margin:16px 0 0;display:flex;flex-direction:column;gap:0;position:relative}
+.debt-road li{display:flex;align-items:center;gap:12px;padding:12px 0;position:relative}
+.debt-road li:not(:last-child)::after{content:"";position:absolute;left:15px;top:44px;bottom:-12px;width:2px;background:repeating-linear-gradient(#cfe0e8 0 5px,transparent 5px 9px)}
+.debt-road li div{display:flex;flex-direction:column;gap:2px;flex:1}.debt-road li small{color:var(--muted);font-size:12px;line-height:1.5}
+.debt-step{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#e8f0f5;color:#4b6477;font-weight:800;flex:none;z-index:1}
+.debt-road li.now .debt-step{background:linear-gradient(135deg,#ffb347,#ff7a2b);color:#fff;box-shadow:0 4px 12px #ff7a2b55}
+.debt-rate{font-weight:800;color:var(--navy);font-size:13px}
+.debt-rules ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:8px;color:var(--ink);font-size:14px;line-height:1.55}
+@media (max-width:700px){.debt-fields{grid-template-columns:1fr 1fr}.debt-fields.compact{grid-template-columns:1fr 1fr 1fr}.debt-stats,.debt-result{grid-template-columns:1fr}.debt-toggle{grid-template-columns:1fr}.debt-fields.compact input{padding:9px 8px;font-size:14px}}

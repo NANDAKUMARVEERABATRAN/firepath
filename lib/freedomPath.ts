@@ -130,8 +130,8 @@ export function getFreedomPath(profile: FinancialProfile, options: PathOptions =
     {
       id: "bad-debt", title: "Clear expensive debt", book: "Rich Dad Poor Dad",
       why: "Credit card and personal-loan interest takes money out of your pocket every month — the opposite of an asset.",
-      howToClear: "Mark high-interest loans in Assets & loans and pay them down until none remain.",
-      href: "/accounts", cleared: highInterest <= 0, progress: highInterest <= 0 ? 1 : income > 0 ? Math.max(0.05, 1 - highInterest / (income * 12)) : 0.05,
+      howToClear: "Open your Debt-free plan: it shows which loan to close first and how fast.",
+      href: "/debt", cleared: highInterest <= 0, progress: highInterest <= 0 ? 1 : income > 0 ? Math.max(0.05, 1 - highInterest / (income * 12)) : 0.05,
       progressLabel: highInterest <= 0 ? "No high-interest debt recorded" : `${highInterest.toLocaleString("en-IN")} ${profile.currency} remaining`,
     },
     {
@@ -214,6 +214,7 @@ export type XpInput = {
   principlesApplied?: number; // book ideas put into practice (lib/bookCoach.ts)
   familyMonths?: number; // months in the last year when every family member logged (lib/household.ts)
   learningStreakBest?: number; // best weekly lesson streak ever, in weeks (lib/learningStreak.ts)
+  loansClosed?: number; // loans paid off and marked closed (balance 0) in the Debt-free plan
 };
 
 export type XpBreakdown = { label: string; xp: number }[];
@@ -232,6 +233,7 @@ export function getXp(input: XpInput): { total: number; breakdown: XpBreakdown }
     ...(input.leaksPlugged ? [{ label: "Spending leaks plugged", xp: Math.min(10, input.leaksPlugged) * 40 }] : []),
     ...(input.principlesApplied ? [{ label: "Book principles in action", xp: input.principlesApplied * 60 }] : []),
     ...(input.learningStreakBest ? [{ label: "Weekly learning streak", xp: Math.min(52, input.learningStreakBest) * 10 }] : []),
+    ...(input.loansClosed ? [{ label: "Loans closed", xp: Math.min(10, input.loansClosed) * 150 }] : []),
     ...(input.familyMonths ? [{ label: "Family months (everyone logged)", xp: Math.min(12, input.familyMonths) * 50 }] : []),
   ];
   return { total: breakdown.reduce((sum, item) => sum + item.xp, 0), breakdown };

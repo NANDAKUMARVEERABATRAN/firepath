@@ -41,6 +41,7 @@ export function xpInputFor(state: FinancialState, profile: FinancialProfile, pat
     }).filter(p => p.earned).length,
     familyMonths,
     learningStreakBest: getLearningStreak(state.lessons.map(l => l.completed_at)).best,
+    loansClosed: state.accounts.filter(a => a.kind === "liability" && a.current_value <= 0).length,
   };
 }
 

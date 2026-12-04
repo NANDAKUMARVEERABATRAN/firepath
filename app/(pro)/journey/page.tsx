@@ -346,6 +346,12 @@ export default function JourneyPage() {
         <p>{game.motivation.body}</p>
       </section>}
 
+      {(game.profile.highInterestDebt ?? 0) > 0 && <Link href="/debt" className="saver-strip tone-warn">
+        <span className="saver-strip-emoji">💳</span>
+        <div><small>EXPENSIVE DEBT · {money(game.profile.highInterestDebt ?? 0)}</small><strong>See which loan to close first</strong><span>Your debt-free plan shows the date you’ll be free, and how much sooner FIRE comes.</span></div>
+        <ArrowRight size={18} />
+      </Link>}
+
       {game.rate !== null && (() => {
         const tier = getSavingsTier(game.rate);
         const next = getNextTier(game.rate);
