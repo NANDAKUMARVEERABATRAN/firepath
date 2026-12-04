@@ -30,6 +30,13 @@ const topRounded = (x: number, y: number, w: number, h: number, r: number) => {
   const rr = Math.max(0, Math.min(r, h, w / 2));
   return `M${x},${y + h} V${y + rr} Q${x},${y} ${x + rr},${y} H${x + w - rr} Q${x + w},${y} ${x + w},${y + rr} V${y + h} Z`;
 };
+/* Saver zones on the savings-rate chart (validated trio; the zone is also named in the tooltip and by the dashed level lines). */
+const ZONES = [
+  { from: -Infinity, to: 20, color: "#d9480f", label: "Building up (under 20%)" },
+  { from: 20, to: 30, color: "#b8a000", label: "Steady saver (20–30%)" },
+  { from: 30, to: Infinity, color: "#159b72", label: "FIRE builder (30%+)" },
+];
+const zoneOf = (rate: number) => ZONES.find(z => rate < z.to) ?? ZONES[ZONES.length - 1];
 const monthKey = (offset: number) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`; };
 
 export default function TrendsPage() {
@@ -138,6 +145,8 @@ export default function TrendsPage() {
         <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Lines: net worth and FIRE portfolio over time, with the FIRE number">
           {[0, 0.25, 0.5, 0.75, 1].map(t => <g key={t}><line x1={M.left} x2={W - M.right} y1={wy(wMax * t)} y2={wy(wMax * t)} className="tr-grid" /><text x={M.left - 8} y={wy(wMax * t) + 4} textAnchor="end" className="tr-axis">{shortMoney(wMax * t, code)}</text></g>)}
           {wHover !== null && <line x1={wx(wHover)} x2={wx(wHover)} y1={M.top} y2={M.top + innerH} className="tr-crosshair" />}
+          <defs><linearGradient id="tr-fire-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#00b894" stopOpacity={0.28} /><stop offset="100%" stopColor="#00b894" stopOpacity={0.02} /></linearGradient></defs>
+          <path d={`${wPath(r => r.fire)} L${wx(wRows.length - 1).toFixed(1)},${M.top + innerH} L${wx(0).toFixed(1)},${M.top + innerH} Z`} fill="url(#tr-fire-fill)" />
           <path d={wPath(r => r.target)} className="tr-ref" fill="none" />
           <path d={wPath(r => r.netWorth)} fill="none" stroke="#257de0" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           <path d={wPath(r => r.fire)} fill="none" stroke="#00b894" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
@@ -170,20 +179,20 @@ export default function TrendsPage() {
   const limitPath = bRows.map((b, i) => (b.limit > 0 ? `${i && bRows[i - 1].limit > 0 ? "L" : "M"}${(M.left + bBand * i).toFixed(1)},${by(b.limit).toFixed(1)} L${(M.left + bBand * (i + 1)).toFixed(1)},${by(b.limit).toFixed(1)}` : "")).join(" ");
   const overMonths = bRows.filter(b => b.limit > 0 && b.spent > b.limit).length;
   const budgetSection = <section className="tr-card">
-    <div className="tr-head"><div><h2>Budget over the months</h2><p>What you spent by category each month (orange) against your monthly limits (dashed). {overMonths ? `Over budget in ${overMonths} of ${bRows.filter(b => b.limit > 0).length} months.` : bRows.some(b => b.limit > 0) ? "Within budget every month so far. 🎉" : "Set limits in This month to see the dashed budget line."}</p></div><Link href="/month" className="text-link">This month →</Link></div>
+    <div className="tr-head"><div><h2>Budget over the months</h2><p>What you spent each month against your monthly limits (dashed): green when you stayed within, red when you went over. {overMonths ? `Over budget in ${overMonths} of ${bRows.filter(b => b.limit > 0).length} months.` : bRows.some(b => b.limit > 0) ? "Within budget every month so far. 🎉" : "Set limits in This month to see the dashed budget line."}</p></div><Link href="/month" className="text-link">This month →</Link></div>
     {bRows.length < 1 ? <p className="side-empty">Log spending by category in <Link href="/month">This month</Link> and this chart fills in month by month.</p> : <>
-      <ul className="tr-legend"><li><i style={{ background: "#f47230" }} />Spent (by category)</li><li><i className="tr-dash-key" />Monthly limit</li></ul>
+      <ul className="tr-legend"><li><i style={{ background: "#159b72" }} />Within limit</li><li><i style={{ background: "#d64545" }} />Over limit (!)</li>{bRows.some(b => b.spent > 0 && b.limit <= 0) && <li><i style={{ background: "#257de0" }} />Spent, no limit set</li>}<li><i className="tr-dash-key" />Monthly limit</li></ul>
       <div className="tr-chart">
         <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Columns: spending per month against monthly budget limits">
           {[0, 0.25, 0.5, 0.75, 1].map(t => <g key={t}><line x1={M.left} x2={W - M.right} y1={by(bMax * t)} y2={by(bMax * t)} className="tr-grid" /><text x={M.left - 8} y={by(bMax * t) + 4} textAnchor="end" className="tr-axis">{shortMoney(bMax * t, code)}</text></g>)}
           {bHover !== null && <rect x={M.left + bBand * bHover} y={M.top} width={bBand} height={innerH} className="tr-hoverband" />}
-          {bRows.map((b, i) => b.spent > 0 && <g key={b.key}><path d={topRounded(bx(i) - bBarW / 2, by(b.spent), bBarW, M.top + innerH - by(b.spent), 4)} fill="#f47230" />{b.limit > 0 && b.spent > b.limit && <text x={bx(i)} y={by(b.spent) - 6} textAnchor="middle" className="tr-flag">!</text>}</g>)}
+          {bRows.map((b, i) => b.spent > 0 && <g key={b.key}><path d={topRounded(bx(i) - bBarW / 2, by(b.spent), bBarW, M.top + innerH - by(b.spent), 4)} fill={b.limit <= 0 ? "#257de0" : b.spent > b.limit ? "#d64545" : "#159b72"} />{b.limit > 0 && b.spent > b.limit && <text x={bx(i)} y={by(b.spent) - 6} textAnchor="middle" className="tr-flag">!</text>}</g>)}
           <path d={limitPath} className="tr-ref" fill="none" />
           <line x1={M.left} x2={W - M.right} y1={M.top + innerH} y2={M.top + innerH} className="tr-baseline" />
           {bRows.map((b, i) => (i === bRows.length - 1 || (i % bLabelEvery === 0 && bRows.length - 1 - i >= bLabelEvery)) && <text key={b.key} x={bx(i)} y={H - 10} textAnchor="middle" className="tr-axis">{b.label}</text>)}
           {bRows.map((b, i) => <rect key={`b-${b.key}`} x={M.left + bBand * i} y={M.top} width={bBand} height={innerH} fill="transparent" tabIndex={0} role="button" aria-label={`${b.label}: spent ${money(b.spent)}${b.limit ? ` of ${money(b.limit)} limit` : ""}`} onMouseEnter={() => setBHover(i)} onFocus={() => setBHover(i)} onClick={() => setBHover(i)} onMouseLeave={() => setBHover(null)} onBlur={() => setBHover(null)} />)}
         </svg>
-        {bTip && bHover !== null && <div className="tr-tip" style={{ left: `${Math.min(78, Math.max(4, (bx(bHover) / W) * 100 - 11))}%` }} role="status"><strong>{bTip.label}</strong><span><i style={{ background: "#f47230" }} />Spent <b>{money(bTip.spent)}</b></span>{bTip.limit > 0 && <span>Limit <b>{money(bTip.limit)}</b></span>}{bTip.limit > 0 && <span className={bTip.spent > bTip.limit ? "tr-over" : ""}>{bTip.spent > bTip.limit ? "Over by" : "Under by"} <b>{money(Math.abs(bTip.limit - bTip.spent))}</b></span>}</div>}
+        {bTip && bHover !== null && <div className="tr-tip" style={{ left: `${Math.min(78, Math.max(4, (bx(bHover) / W) * 100 - 11))}%` }} role="status"><strong>{bTip.label}</strong><span><i style={{ background: bTip.limit <= 0 ? "#257de0" : bTip.spent > bTip.limit ? "#d64545" : "#159b72" }} />Spent <b>{money(bTip.spent)}</b></span>{bTip.limit > 0 && <span>Limit <b>{money(bTip.limit)}</b></span>}{bTip.limit > 0 && <span className={bTip.spent > bTip.limit ? "tr-over" : ""}>{bTip.spent > bTip.limit ? "Over by" : "Under by"} <b>{money(Math.abs(bTip.limit - bTip.spent))}</b></span>}</div>}
       </div>
       {overMonths > 0 && <p className="tr-note">“!” marks a month over the limit.</p>}
     </>}
@@ -200,7 +209,8 @@ export default function TrendsPage() {
     <span>Earned <b>{money(hovered.earned)}</b></span>
     {SERIES.map(s => (hovered[s.key] as number) > 0 && <span key={s.key}><i style={{ background: s.color }} />{s.label} <b>{money(hovered[s.key] as number)}</b></span>)}
     {hovered.overspent > 0 && <span className="tr-over">Overspent by <b>{money(hovered.overspent)}</b></span>}
-    <span>Savings rate <b>{Math.round(hovered.savingsRate)}%</b></span>
+    <span><i style={{ background: zoneOf(hovered.savingsRate).color }} />Savings rate <b>{Math.round(hovered.savingsRate)}%</b></span>
+    <span>{zoneOf(hovered.savingsRate).label}</span>
   </div>;
 
   return <><Header /><main className="trends-page container">
@@ -251,14 +261,16 @@ export default function TrendsPage() {
 
       <section className="tr-card">
         <div className="tr-head"><div><h2>Your savings rate over time</h2><p>The share of everything you earned that you kept. The dashed lines are the saver levels: 20% steady saver, 30% FIRE builder.</p></div><strong className="tr-latest">{Math.round(rows.at(-1)!.savingsRate)}%<small>{rows.at(-1)!.label}</small></strong></div>
+        <ul className="tr-legend">{ZONES.map(z => <li key={z.label}><i style={{ background: z.color }} />{z.label}</li>)}</ul>
         <div className="tr-chart">
           <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Line chart of savings rate over time">
+            {ZONES.map(z => { const y0 = yr(Math.max(rateMin, Math.min(rateMax, z.from))), y1 = yr(Math.max(rateMin, Math.min(rateMax, z.to))); return y0 > y1 && <rect key={z.label} x={M.left} y={y1} width={innerW} height={y0 - y1} fill={z.color} opacity={0.07} />; })}
             {Array.from({ length: (rateMax - rateMin) / 10 + 1 }, (_, k) => rateMin + k * 10).filter(v => (v - rateMin) % (rateMax - rateMin > 60 ? 20 : 10) === 0).map(v => <g key={v}><line x1={M.left} x2={W - M.right} y1={yr(v)} y2={yr(v)} className="tr-grid" /><text x={M.left - 8} y={yr(v) + 4} textAnchor="end" className="tr-axis">{v}%</text></g>)}
             {[20, 30].map(v => <g key={`ref-${v}`}><line x1={M.left} x2={W - M.right} y1={yr(v)} y2={yr(v)} className="tr-ref" /><text x={W - M.right} y={yr(v) - 5} textAnchor="end" className="tr-ref-label">{v === 20 ? "20% steady saver" : "30% FIRE builder"}</text></g>)}
             {hover !== null && <line x1={cx(hover)} x2={cx(hover)} y1={M.top} y2={M.top + innerH} className="tr-crosshair" />}
             <path d={ratePath} className="tr-line" />
-            {rows.length <= 24 && rows.map((r, i) => <circle key={r.key} cx={cx(i)} cy={yr(r.savingsRate)} r={hover === i ? 5 : 3} className="tr-dot" />)}
-            {rows.length > 24 && hover !== null && <circle cx={cx(hover)} cy={yr(rows[hover].savingsRate)} r={5} className="tr-dot" />}
+            {rows.length <= 24 && rows.map((r, i) => <circle key={r.key} cx={cx(i)} cy={yr(r.savingsRate)} r={hover === i ? 6 : 4.5} fill={zoneOf(r.savingsRate).color} stroke="#fff" strokeWidth={2} />)}
+            {rows.length > 24 && hover !== null && <circle cx={cx(hover)} cy={yr(rows[hover].savingsRate)} r={6} fill={zoneOf(rows[hover].savingsRate).color} stroke="#fff" strokeWidth={2} />}
             <text x={cx(rows.length - 1)} y={yr(rows.at(-1)!.savingsRate) - 10} textAnchor="end" className="tr-direct">{Math.round(rows.at(-1)!.savingsRate)}%</text>
             <line x1={M.left} x2={W - M.right} y1={yr(rateMin)} y2={yr(rateMin)} className="tr-baseline" />
             {xLabels}

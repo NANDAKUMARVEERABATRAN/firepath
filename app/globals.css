@@ -1047,3 +1047,34 @@ body.sheet-open{overflow:hidden}
 .tm-rule{margin:10px 0;padding:10px 12px;border-radius:12px;font-size:13px}.tm-rule small{display:block;color:var(--muted);margin-top:2px}
 .tm-rule.kept{background:#f1edff;color:#3f2a99}.tm-rule.missed{background:#f6f7f9;color:var(--ink)}
 @media (max-width:700px){.rule-options{grid-template-columns:1fr 1fr}.rule-top{flex-wrap:wrap}}
+
+/* Colourful progress: freedom meter, milestone stops, month-by-month strip (navy+green base, gold = reward, red = warning only) */
+.freedom-meter{margin:18px 0 6px;padding:30px 4px 0;position:relative}
+.fm-track{position:relative;height:14px;border-radius:99px;background:#edf2f5}
+.fm-fill{position:absolute;inset:0 auto 0 0;border-radius:99px;background:linear-gradient(90deg,#1f6fb2,#159b72 70%,#3ccf98);animation:xpgrow 1s ease-out;min-width:14px}
+.fm-pin{position:absolute;top:-28px;transform:translateX(-50%);left:clamp(24px,var(--p,0%),calc(100% - 24px));background:var(--navy);color:#fff;font-size:12px;font-weight:800;padding:3px 8px;border-radius:8px;white-space:nowrap}
+.fm-pin::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--navy)}
+.fm-stops{list-style:none;margin:0;padding:0;position:relative;height:38px}
+.fm-stops li{position:absolute;top:-16px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
+.fm-stops li:last-child{transform:translateX(-80%)}
+.fm-dot{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #c5d1db;display:grid;place-items:center;font-size:11px;line-height:1;color:#fff}
+.fm-stops li.reached .fm-dot{background:#e0a100;border-color:#fff;box-shadow:0 0 0 2px #e0a100}
+.fm-stops li.next .fm-dot{border-color:var(--green);box-shadow:0 0 0 4px #159b7226}
+.fm-stops small{font-size:11px;color:#8896a3;white-space:nowrap;font-weight:600}
+.fm-stops li.reached small{color:#7a5a00}.fm-stops li.next small{color:var(--navy)}
+.fm-caption{margin:0;font-size:13px;color:#526273}.fm-caption b{color:var(--navy)}
+.key-stop{width:14px;height:0;border-top:2px dashed #e0a100;display:inline-block}
+.key-star{font-style:normal;color:#e0a100;font-size:14px;line-height:1}
+.progress-chart .stop-line{stroke:#e0a100;stroke-width:1.2;stroke-dasharray:4 4;opacity:.8}
+.progress-chart .stop-label{font-size:11px;font-weight:700;fill:#7a5a00;stroke:#fff;stroke-width:3px;paint-order:stroke}.progress-chart .target-label{fill:#526273}
+.progress-chart .star{font-size:16px;fill:#e0a100;stroke:#fff;stroke-width:1;paint-order:stroke}
+.progress-chart .halo{fill:#159b72;opacity:.16}
+.progress-chart .dot.latest{fill:#159b72;stroke:#fff;stroke-width:2.5}
+.progress-chart .direct{font-size:13px;font-weight:800;fill:var(--navy);stroke:#fff;stroke-width:3px;paint-order:stroke}
+.progress-chart .zero{stroke:#c5d1db;stroke-width:1}
+.progress-strip{margin-top:2px}
+.strip-title{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 0;font-size:12px;color:#526273;font-weight:600}
+.strip-title span{display:inline-flex;align-items:center;gap:5px;font-weight:500}.strip-title i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chart-tooltip .tip-reward{color:#ffd45c;font-weight:700}
+@media (max-width:560px){.fm-stops small{display:none}.fm-stops li.next small,.fm-stops li:last-child small{display:block}.chart-legend{flex-wrap:wrap;gap:8px 14px}}
+.chart-legend{flex-wrap:wrap;gap:8px 16px;align-items:center}.chart-legend>span:not(.target-pill){white-space:nowrap}
