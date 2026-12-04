@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { needsClose } from "@/lib/monthClose";
+import { driftDismissKey, isDriftDismissed, spendingDrift } from "@/lib/spendingDrift";
 import { localApplied } from "@/components/forms/MonthClose";
 import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2, Flame, Lock, Map as MapIcon, Rocket, Sparkles, Target, Trophy, Wallet } from "lucide-react";
@@ -268,6 +269,24 @@ export default function JourneyPage() {
     setLoading(true); setReload(value => value + 1);
   }
 
+  // Spending drift: the FIRE number uses Profile's usual spending; offer the logged 3-month average when it has moved.
+  const drift = useMemo(() => state ? spendingDrift({ checkins: state.checkins, usual: state.usual?.expenses ?? 0, withdrawalRate: state.plan.withdrawal_rate, retirementExpenses: state.plan.retirement_expenses }) : null, [state]);
+  const [driftHidden, setDriftHidden] = useState(false);
+  useEffect(() => { if (drift && state) setDriftHidden(isDriftDismissed(window.localStorage.getItem(driftDismissKey(state.userId)), drift)); }, [drift, state]);
+  function keepUsualSpending() {
+    if (!drift || !state) return;
+    window.localStorage.setItem(driftDismissKey(state.userId), drift.months[0]);
+    setDriftHidden(true);
+  }
+  async function applyLoggedSpending() {
+    const supabase = createClient();
+    if (!supabase || !state || !drift) return;
+    const { error } = await supabase.from("financial_profiles").update({ monthly_expenses: drift.average, updated_at: new Date().toISOString() }).eq("user_id", state.userId);
+    if (error) { setMessage(`Could not update your usual spending: ${error.message}`); return; }
+    setCelebrate({ title: "Usual spending updated ✓", detail: `Your FIRE number is now ${money(drift.newFire)}, based on what you really spent.` });
+    setLoading(true); setReload(value => value + 1);
+  }
+
   // Monthly habit loop: what's done this month, and whether the investing streak needs saving.
   const now = new Date();
   const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
@@ -330,6 +349,7 @@ export default function JourneyPage() {
           const parts = [toClose.salary_pf > 0 ? "EPF" : "", toClose.salary_pension > 0 ? "NPS" : "", toClose.invested + toClose.extra_invested > 0 ? "SIPs" : ""].filter(Boolean);
           alerts.push({ key: "close", node: <Link href={`/month?month=${toClose.month_start}#close`} className="saver-strip tone-ok"><span className="saver-strip-emoji">📥</span><div><small>UPDATE YOUR PORTFOLIO</small><strong>Add {name}’s {parts.join(", ")} to your balances</strong><span>{money(toClose.salary_pf + toClose.salary_pension + toClose.invested + toClose.extra_invested)} went into savings. One tap keeps your net worth and FIRE progress true.</span></div><ArrowRight size={18} /></Link> });
         }
+        if (drift && !driftHidden) alerts.push({ key: "drift", node: <div className="stepup-alert drift-alert"><span>{drift.direction === "up" ? "🧾" : "🎉"}</span><div><strong>Your last {drift.months.length} months average {money(drift.average)}, update your usual spending?</strong><small>Profile says {money(drift.usual)} a month{drift.emis > 0 ? ` (logged: ${money(drift.spending)} spending + ${money(drift.emis)} EMIs)` : ""}. Your FIRE number would {drift.direction === "up" ? "rise" : "drop"} from {money(drift.currentFire)} to {money(drift.newFire)}.</small></div><div className="new-month-actions"><button type="button" className="button button-primary" onClick={() => void applyLoggedSpending()}>Update to {money(drift.average)}</button><button type="button" className="button button-secondary" onClick={keepUsualSpending}>Keep {money(drift.usual)}</button></div></div> });
         if (stepUpDue && state) alerts.push({ key: "stepup", node: <div className="stepup-alert"><span>📈</span><div><strong>It’s step-up month!</strong><small>Raise your monthly investment from {money(game.profile.monthly_investment)} to {money(stepUpTarget)} (+{state.plan.step_up_percent}%). Then tap Done.</small></div><button type="button" className="button button-primary" onClick={() => void confirmStepUp()}>Done ✓</button></div> });
         if (!streakAtRisk && now.getDate() <= 10 && (!loggedThisMonth || !portfolioUpdated)) alerts.push({ key: "newmonth", node: <div className="new-month-alert"><span>🗓️</span><div><strong>New month, quick update</strong><small>{!loggedThisMonth && !portfolioUpdated ? `Log ${monthName}’s money and update your portfolio balances. Together it takes about 2 minutes.` : !loggedThisMonth ? `Log ${monthName}’s money to keep your progress true.` : "Update your portfolio balances so net worth and FIRE progress stay true."}</small></div><div className="new-month-actions">{!loggedThisMonth && <Link href="/month" className="button button-primary">Log month</Link>}{!portfolioUpdated && <Link href="/accounts" className="button button-secondary">Update portfolio</Link>}</div></div> });
         if ((game.profile.highInterestDebt ?? 0) > 0) alerts.push({ key: "debt", node: <Link href="/debt" className="saver-strip tone-warn"><span className="saver-strip-emoji">💳</span><div><small>EXPENSIVE DEBT · {money(game.profile.highInterestDebt ?? 0)}</small><strong>See which loan to close first</strong><span>Your debt-free plan shows the date you’ll be free, and how much sooner FIRE comes.</span></div><ArrowRight size={18} /></Link> });
