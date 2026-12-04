@@ -10,7 +10,7 @@ import { loadFinancialState, type FinancialState } from "@/lib/financialState";
 import { shareFromState } from "@/lib/gameSummary";
 import { countryFromCurrency, formatCountryMoney } from "@/lib/country";
 import { monthStartOf } from "@/lib/progress";
-import { FAMILY_JOIN_KEY, familyMonths, familyPlan, familyStreak, loadHousehold, MAX_MEMBERS, privateShare, publishShare, type Household, type SpendingMode } from "@/lib/household";
+import { FAMILY_FIRE_ENABLED, FAMILY_JOIN_KEY, familyMonths, familyPlan, familyStreak, loadHousehold, MAX_MEMBERS, privateShare, publishShare, type Household, type SpendingMode } from "@/lib/household";
 
 const JOIN_ERRORS: Record<string, string> = {
   unknown_code: "That family code doesn’t exist. Check it with the person who sent it.",
@@ -21,7 +21,17 @@ const JOIN_ERRORS: Record<string, string> = {
 const MIGRATION_HINT = "Family FIRE needs the latest database update (supabase/migrations/202612030038_family_fire.sql).";
 
 /** Family FIRE: one freedom number and date for the family, a shared monthly streak, and privacy per member. */
+/** Family FIRE is switched off (see FAMILY_FIRE_ENABLED): old links go to Home instead. */
 export default function FamilyPage() {
+  return FAMILY_FIRE_ENABLED ? <FamilyPlanner /> : <GoHome />;
+}
+
+function GoHome() {
+  useEffect(() => { window.location.replace("/journey"); }, []);
+  return <><Header /><main className="invite-page container"><p className="profile-status">Taking you to your FIRE journey…</p></main><Footer /></>;
+}
+
+function FamilyPlanner() {
   const [state, setState] = useState<FinancialState | null>(null);
   const [family, setFamily] = useState<Household | null>(null);
   const [userId, setUserId] = useState("");

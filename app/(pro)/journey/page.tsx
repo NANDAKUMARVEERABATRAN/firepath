@@ -20,7 +20,7 @@ import QuickSetup from "@/components/game/QuickSetup";
 import QuickLog from "@/components/forms/QuickLog";
 import { createClient } from "@/lib/supabase/client";
 import { xpInputFor, shareFromState } from "@/lib/gameSummary";
-import { FAMILY_JOIN_KEY, familyMonths, familyStreak, loadHousehold, publishShare, type Household } from "@/lib/household";
+import { FAMILY_FIRE_ENABLED, FAMILY_JOIN_KEY, familyMonths, familyStreak, loadHousehold, publishShare, type Household } from "@/lib/household";
 import { loadFinancialState, formatMoney, getPortfolioMix, type FinancialState } from "@/lib/financialState";
 import { getBadges, getFireScore, getInvestmentStreak, targetExpenses, totalIncome } from "@/lib/fireScore";
 import { getCurrentLevel, getFreedomMetrics, getFreedomPath, getMotivation, getRank, getXp, PATH_LEVELS, RANKS, sipForYears } from "@/lib/freedomPath";
@@ -67,7 +67,7 @@ export default function JourneyPage() {
         if (!session?.user) { if (active) setMessage("signin"); return; }
         const meta = session.user.user_metadata ?? {};
         if (active) { setUserId(session.user.id); setFirstName(String(meta.full_name ?? meta.name ?? "").split(" ")[0]); }
-        const [loaded, household] = await Promise.all([loadFinancialState(supabase, session.user.id), loadHousehold(supabase, session.user.id).catch(() => null)]);
+        const [loaded, household] = await Promise.all([loadFinancialState(supabase, session.user.id), FAMILY_FIRE_ENABLED ? loadHousehold(supabase, session.user.id).catch(() => null) : Promise.resolve(null)]);
         if (active) { setState(loaded); setFamily(household); }
       } catch (error) {
         if (active) setMessage(error instanceof Error ? error.message : "Could not load your journey.");
@@ -374,7 +374,7 @@ export default function JourneyPage() {
       {state && <ProgressHistory snapshots={state.snapshots} />}
       {state && state.checkins.length >= 2 && <a href="/trends" className="saver-strip tone-ok trends-link"><span className="saver-strip-emoji">📊</span><div><small>MONEY TRENDS</small><strong>See where your money went, month after month</strong><span>Savings rate, spending vs investing, and your best months.</span></div></a>}
 
-      {state && (() => {
+      {FAMILY_FIRE_ENABLED && state && (() => {
         // Family FIRE strip: streak + who still has to log this month, or an invite to plan together.
         if (!family || family.members.length < 2) return <a href="/family" className="saver-strip tone-ok family-strip"><span className="saver-strip-emoji">👨‍👩‍👧</span><div><small>FAMILY FIRE</small><strong>{family ? "Invite your partner to your family plan" : pendingFamilyInvite ? "You’ve been invited to a family plan: join now" : "Plan freedom for your family, together"}</strong><span>One family freedom number and date, a shared monthly streak, and +50 XP for every month you all log.</span></div></a>;
         const month = monthStartOf();

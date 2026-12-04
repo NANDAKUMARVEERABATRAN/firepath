@@ -7,6 +7,12 @@ import { yearsToTarget } from "./freedomPath.ts";
  * never each other's raw portfolio or monthly logs. A member can choose to share progress only (no amounts).
  */
 
+/**
+ * Family FIRE is switched OFF: each person tracks plain FIRE, and their own plan already covers the family’s
+ * spending. Flip to true to bring back /family, the Home family strip, invites and family XP (code and tables are kept).
+ */
+export const FAMILY_FIRE_ENABLED = false;
+
 export const MAX_MEMBERS = 4;
 /** A family invite code remembered from ?join=CODE until the person is signed in and on /family. */
 export const FAMILY_JOIN_KEY = "ff-family-join";
