@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { needsClose } from "@/lib/monthClose";
+import { localApplied } from "@/components/forms/MonthClose";
 import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2, Flame, Lock, Map as MapIcon, Rocket, Sparkles, Target, Trophy, Wallet } from "lucide-react";
 import Header from "@/components/layout/Header";
@@ -320,6 +322,13 @@ export default function JourneyPage() {
         if (pending.length) {
           const names = pending.map(m => new Date(`${m}T12:00:00`).toLocaleDateString("en-IN", { month: "long" }));
           alerts.push({ key: "autofill", node: <a href={`/month?month=${pending[0]}`} className="saver-strip tone-warn autofill-strip"><span className="saver-strip-emoji">📝</span><div><small>NOT LOGGED, SO WE FILLED IT IN</small><strong>{names.join(" & ")}: your usual numbers were used</strong><span>Check {pending.length > 1 ? "them" : "it"} and save. Confirmed months earn +60 XP and make your savings rate and report accurate.</span></div><ArrowRight size={18} /></a> });
+        }
+        // Close the month: a saved month whose EPF / NPS / investing hasn't been added to the portfolio yet.
+        const toClose = (state?.checkins ?? []).slice(0, 2).find(c => needsClose({ ...c, portfolio_applied: c.portfolio_applied ?? (state ? localApplied(state.userId, c.month_start) : null) }));
+        if (toClose) {
+          const name = new Date(`${toClose.month_start}T12:00:00`).toLocaleDateString("en-IN", { month: "long" });
+          const parts = [toClose.salary_pf > 0 ? "EPF" : "", toClose.salary_pension > 0 ? "NPS" : "", toClose.invested + toClose.extra_invested > 0 ? "SIPs" : ""].filter(Boolean);
+          alerts.push({ key: "close", node: <Link href={`/month?month=${toClose.month_start}#close`} className="saver-strip tone-ok"><span className="saver-strip-emoji">📥</span><div><small>UPDATE YOUR PORTFOLIO</small><strong>Add {name}’s {parts.join(", ")} to your balances</strong><span>{money(toClose.salary_pf + toClose.salary_pension + toClose.invested + toClose.extra_invested)} went into savings. One tap keeps your net worth and FIRE progress true.</span></div><ArrowRight size={18} /></Link> });
         }
         if (stepUpDue && state) alerts.push({ key: "stepup", node: <div className="stepup-alert"><span>📈</span><div><strong>It’s step-up month!</strong><small>Raise your monthly investment from {money(game.profile.monthly_investment)} to {money(stepUpTarget)} (+{state.plan.step_up_percent}%). Then tap Done.</small></div><button type="button" className="button button-primary" onClick={() => void confirmStepUp()}>Done ✓</button></div> });
         if (!streakAtRisk && now.getDate() <= 10 && (!loggedThisMonth || !portfolioUpdated)) alerts.push({ key: "newmonth", node: <div className="new-month-alert"><span>🗓️</span><div><strong>New month, quick update</strong><small>{!loggedThisMonth && !portfolioUpdated ? `Log ${monthName}’s money and update your portfolio balances. Together it takes about 2 minutes.` : !loggedThisMonth ? `Log ${monthName}’s money to keep your progress true.` : "Update your portfolio balances so net worth and FIRE progress stay true."}</small></div><div className="new-month-actions">{!loggedThisMonth && <Link href="/month" className="button button-primary">Log month</Link>}{!portfolioUpdated && <Link href="/accounts" className="button button-secondary">Update portfolio</Link>}</div></div> });

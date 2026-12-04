@@ -1130,3 +1130,28 @@ body.sheet-open{overflow:hidden}
 .qa-label{font-size:12px;font-weight:600;color:#33475b;text-align:center;line-height:1.2}
 @media (max-width:640px){.quick-actions{grid-template-columns:repeat(4,1fr);row-gap:14px}.bal-amount{font-size:30px}.bal-stats>*{padding:0 8px}.bal-stats strong{font-size:14px}}
 .quicklog-lang{flex-wrap:wrap;max-width:100%}@media (max-width:420px){.quicklog-lang button{padding:6px 8px}}
+
+/* Close the month: add the month's EPF / NPS / investing to portfolio balances */
+.close-card{background:#fff;border-radius:18px;padding:18px 20px;margin:14px 0 18px;border:2px solid var(--green);box-shadow:0 10px 30px #159b7218}
+.close-card.done{border-color:#cfe9dd;background:#f4fbf7}
+.close-head{display:flex;gap:12px;align-items:flex-start;color:var(--green-dark)}
+.close-head h2{font-family:Manrope,sans-serif;font-size:18px;color:var(--navy);margin:0 0 4px}
+.close-head p{margin:0;font-size:14px;color:#526273;line-height:1.5}.close-head b{color:var(--navy)}
+.close-rows{display:flex;flex-direction:column;gap:8px;margin:14px 0 6px}
+.close-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#f6f9fb}
+.close-what{display:flex;flex-direction:column;gap:1px;min-width:0}
+.close-what small{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.3px}
+.close-what strong{font-size:14px;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.close-what em{font-style:normal;font-size:12px;color:#526273}
+.close-amt{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:var(--green-dark)}
+.close-amt input{width:112px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:16px;text-align:right;background:#fff}
+.close-missing{display:block;margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff7e6;color:#6b4e00;font-size:13px}
+.close-impact{margin:10px 0 0;font-size:14px;color:#526273}.close-impact b{color:var(--green-dark)}
+.close-note{margin:6px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+.close-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:14px}
+.close-actions .text-link{background:none;border:0;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:4px}
+.close-done{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.close-done li{display:flex;justify-content:space-between;font-size:14px;color:#33475b}
+.close-applied{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--green-dark);margin:10px 0 14px}
+.close-applied a{font-weight:700;text-decoration:underline}
+@media (max-width:480px){.close-row{flex-wrap:wrap}.close-amt input{width:100%}.close-amt{width:100%}}

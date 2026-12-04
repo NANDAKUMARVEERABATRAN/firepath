@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import MonthClose, { localApplied } from "@/components/forms/MonthClose";
+import { readApplied, type AppliedMark, type CloseMonth } from "@/lib/monthClose";
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight, Trash2, Upload } from "lucide-react";
 import Header from "@/components/layout/Header";
@@ -47,6 +49,10 @@ export default function ThisMonthPage() {
   const [trackColumn, setTrackColumn] = useState(false); // migration 0029 applied?
   const [usualSpent, setUsualSpent] = useState(0); // average of up to 3 earlier months (or the profile), to spot half-logged months // month the shown limits were set in
   const [logged, setLogged] = useState(false);
+  // This month's saved check-in and whether its savings were added to the portfolio ("close the month").
+  const [closeInfo, setCloseInfo] = useState<{ saved: CloseMonth & { auto_filled?: boolean }; applied: AppliedMark | null } | null>(null);
+  // Arriving from Home's "Update your portfolio" reminder: bring the card into view once it has loaded.
+  useEffect(() => { if (closeInfo && window.location.hash === "#close") window.setTimeout(() => document.getElementById("close")?.scrollIntoView({ behavior: "smooth", block: "center" }), 200); }, [closeInfo]);
   const [history, setHistory] = useState<{ month_start: string; invested: number }[]>([]);
   const [ruleId, setRuleId] = useState<string | null>(null); // the person's money rule (lib/moneyRule.ts)
   const [ruleHistory, setRuleHistory] = useState<MonthFacts[]>([]);
@@ -118,6 +124,7 @@ export default function ThisMonthPage() {
       const emis = (loans.data ?? []).reduce((s, r) => s + Number(r.monthly_payment), 0);
       const p = profile.data;
       setLogged(Boolean(current));
+      setCloseInfo(current ? { saved: { salary_pf: Number(current.salary_pf ?? 0), salary_pension: Number(current.salary_pension ?? 0), invested: Number(current.invested ?? 0), extra_invested: Number(current.extra_invested ?? 0), auto_filled: Boolean(current.auto_filled) }, applied: readApplied(current.portfolio_applied) ?? localApplied(uid, m) } : null);
       let next: Form;
       if (current) {
         next = { takeHome: String(current.income), salaryPf: String(current.salary_pf ?? 0), salaryPension: String(current.salary_pension ?? 0), investmentIncome: String(current.investment_income ?? 0), spentTotal: String(current.expenses), invested: String(current.invested), extraInvested: Number(current.extra_invested ?? 0) > 0 ? String(current.extra_invested) : "", emis: String(current.debt_paid), note: current.note ?? "" };
@@ -197,6 +204,7 @@ export default function ThisMonthPage() {
       const streak = getInvestmentStreak([{ month_start: month, invested: n(form.invested) + n(form.extraInvested) }, ...history.filter(h => h.month_start !== month)]);
       setCelebrate({ title: logged && !autoRow ? `${monthName.split(" ")[0]} updated ✓` : `${monthName.split(" ")[0]} logged! +60 XP`, detail: `${Math.round(summary.savingsRate)}% savings rate this month.${streak > 0 ? ` 🔥 ${streak}-month investing streak.` : ""} Your score and freedom date are updated on Home.` });
       await load(month);
+      window.setTimeout(() => document.getElementById("close")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
     } catch (e) { setMessage(e instanceof Error ? e.message : String((e as { message?: string })?.message ?? "Could not save.")); }
     finally { setSaving(false); }
   }
@@ -295,6 +303,7 @@ export default function ThisMonthPage() {
       {isCurrent && <QuickLog compact onSaved={() => void loadEntries(userId, month)} onCheckinFields={fields => setForm(f => applyFields(f, fields as Record<string, number>))} onSpends={mode === "total" ? sum => setForm(f => ({ ...f, spentTotal: String(n(f.spentTotal) + sum) })) : undefined} />}
       {source && <p className="tm-source">{source}</p>}
       {message && <p className="delete-error" role="alert">{message}</p>}
+      {closeInfo && <MonthClose key={month} userId={userId} month={month} monthLabel={monthName.split(" ")[0]} saved={closeInfo.saved} applied={closeInfo.applied} code={code} onDone={mark => setCloseInfo(c => (c ? { ...c, applied: mark } : c))} />}
 
       <section className="tm-card">
         <h2>💰 Money in</h2>
