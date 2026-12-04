@@ -20,6 +20,8 @@ import ShareMilestone from "@/components/game/ShareMilestone";
 import { getMilestones } from "@/lib/milestones";
 import QuickSetup from "@/components/game/QuickSetup";
 import QuickLog from "@/components/forms/QuickLog";
+import BalanceCard from "@/components/home/BalanceCard";
+import QuickActions from "@/components/home/QuickActions";
 import { createClient } from "@/lib/supabase/client";
 import { xpInputFor, shareFromState } from "@/lib/gameSummary";
 import { FAMILY_FIRE_ENABLED, FAMILY_JOIN_KEY, familyMonths, familyStreak, loadHousehold, publishShare, type Household } from "@/lib/household";
@@ -306,21 +308,9 @@ export default function JourneyPage() {
 
       <div className="journey-greeting"><h1>{greeting()}{firstName ? `, ${firstName}` : ""} 👋</h1><p>{game.current ? <>Today’s focus: <b>{game.current.title}</b></> : "Fat FIRE reached. Keep it that way."}</p></div>
 
-      {/* 1. Summary: the few numbers that matter, always on top. */}
-      <section className="ov-summary">
-        <div className="ov-progress">
-          <span className="ov-label">FIRE progress</span>
-          <strong>{game.metrics.fireProgress.toFixed(1)}%</strong>
-          <div className="ov-bar" role="progressbar" aria-label="FIRE progress" aria-valuenow={Math.round(game.metrics.fireProgress)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${Math.min(100, game.metrics.fireProgress)}%` }} /></div>
-          <small>of your {money(game.metrics.fireTarget)} FIRE number</small>
-        </div>
-        <div className="ov-stats">
-          <div><span>Free around</span><strong>{game.metrics.yearsToFire === 0 ? "Now!" : game.metrics.fireAge ? `Age ${game.metrics.fireAge}` : "60+ yrs"}</strong><small>{game.metrics.yearsToFire && game.metrics.yearsToFire > 0 ? `${game.metrics.yearsToFire.toFixed(1)} yrs at today’s pace` : "at today’s pace"}</small></div>
-          <div><span>Investing streak</span><strong><Flame size={16} /> {game.streak}</strong><small>month{game.streak === 1 ? "" : "s"} in a row</small></div>
-          <div><span>FIRE score</span><strong>{game.score.score}<em>/100</em></strong><small><Link href="/dashboard">See breakdown</Link></small></div>
-          <button type="button" className="ov-rank" onClick={() => setTab("rewards")}><span>Rank {game.rank.rankNumber}</span><strong><Trophy size={15} /> {game.rank.name}</strong><small>{game.xp.total.toLocaleString("en-IN")} XP →</small></button>
-        </div>
-      </section>
+      {/* 1. Balance card + quick actions, like a banking app's home. */}
+      <BalanceCard netWorth={game.score.netWorth} firePortfolio={Math.max(0, game.profile.investableAssets ?? game.profile.assets)} fireTarget={game.metrics.fireTarget} fireProgress={game.metrics.fireProgress} fireAge={game.metrics.fireAge} yearsToFire={game.metrics.yearsToFire} streak={game.streak} rankName={game.rank.name} rankNumber={game.rank.rankNumber} xp={game.xp.total} money={money} onRankClick={() => setTab("rewards")} />
+      <QuickActions />
 
       {/* 2. Needs your attention: every reminder in one box, most urgent first. */}
       {(() => {

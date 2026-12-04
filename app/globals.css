@@ -1080,16 +1080,6 @@ body.sheet-open{overflow:hidden}
 .chart-legend{flex-wrap:wrap;gap:8px 16px;align-items:center}.chart-legend>span:not(.target-pill){white-space:nowrap}
 
 /* Overview: summary card, one "needs attention" box, then Today / Progress / Rewards tabs */
-.ov-summary{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:22px;align-items:center;padding:22px 24px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#142b45 0%,#1c4a5e 60%,#159b72 140%);box-shadow:0 18px 45px #142b4522;margin-bottom:16px}
-.ov-progress{display:flex;flex-direction:column;gap:6px}
-.ov-label,.ov-stats span{font-size:12px;letter-spacing:.4px;color:#b9cbdb;font-weight:600}
-.ov-progress strong{font-family:Manrope,sans-serif;font-size:40px;line-height:1;letter-spacing:-1px}
-.ov-bar{height:10px;border-radius:99px;background:#ffffff26;overflow:hidden}.ov-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3ccf98,#e0a100);min-width:8px;animation:xpgrow 1s ease-out}
-.ov-progress small,.ov-stats small{font-size:12px;color:#b9cbdb}.ov-stats small a{color:#9ff0cf;text-decoration:underline;text-underline-offset:2px}
-.ov-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.ov-stats>div,.ov-rank{background:#ffffff12;border:1px solid #ffffff1f;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:3px;text-align:left;color:#fff;font:inherit}
-.ov-stats strong{font-family:Manrope,sans-serif;font-size:19px;display:inline-flex;align-items:center;gap:5px}.ov-stats strong em{font-style:normal;font-size:12px;color:#b9cbdb;margin-left:2px}
-.ov-rank{cursor:pointer;transition:.2s}.ov-rank:hover{background:#ffffff22;border-color:#e0a10088}.ov-rank strong{color:#ffd45c;font-size:16px}
 .ov-attention{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
 .ov-attention:empty{display:none}
 .ov-attention-head{display:flex;align-items:center;gap:8px}.ov-attention-head h2{font-family:Manrope,sans-serif;font-size:16px;color:var(--navy);margin:0}
@@ -1106,5 +1096,37 @@ body.sheet-open{overflow:hidden}
 .ov-panel>.journey-grid{margin-top:18px}
 .ov-panel>*+*{margin-top:18px}
 .ov-pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.ov-pair>.side-card{margin:0}
-@media (max-width:860px){.ov-summary{grid-template-columns:1fr}.ov-stats{grid-template-columns:1fr 1fr}.ov-pair{grid-template-columns:1fr}}
-@media (max-width:560px){.ov-summary{padding:18px}.ov-progress strong{font-size:34px}.ov-tabs button small{display:none}.ov-tabs button{padding:9px 4px}}
+@media (max-width:860px){.ov-pair{grid-template-columns:1fr}}
+@media (max-width:560px){.ov-tabs button small{display:none}.ov-tabs button{padding:9px 4px}}
+
+/* Banking-app look for every signed-in page: soft grey app background, white cards with light shadows */
+.app-shell{background:#f2f5f8;min-height:100vh}
+.app-shell :is(.side-card,.month-checklist,.freedom-metrics article,.tr-card,.tr-facts>div,.progress-history,.profile-card,.debt-card,.debt-stats article,.feedback-item,.goal-card,.goals-summary div,.invite-card,.invite-stats>div,.lesson-card,.networth-breakdown,.ql-block,.qn-group,.recap-grid>div,.report-box,.report-grid div,.tm-card,.dependents-card){border-color:transparent;box-shadow:0 1px 2px #142b450a,0 6px 22px #142b450c}
+.app-shell .site-footer{background:transparent}
+
+/* Balance card (Home) */
+.bal-card{position:relative;overflow:hidden;padding:22px 22px 18px;border-radius:22px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#1f8f6c 0%,#17496a 45%,#142b45 75%);box-shadow:0 18px 40px #142b4530;margin-bottom:16px}
+.bal-card::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:#ffffff0d;pointer-events:none}
+.bal-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.bal-label{font-size:13px;color:#c4d4e2;font-weight:600}
+.bal-amount{display:block;font-family:Manrope,sans-serif;font-size:34px;letter-spacing:-1px;margin-top:2px;font-variant-numeric:tabular-nums}
+.bal-eye{width:38px;height:38px;border-radius:50%;border:1px solid #ffffff33;background:#ffffff14;color:#fff;display:grid;place-items:center;cursor:pointer;position:relative;z-index:1}
+.bal-eye:hover{background:#ffffff26}
+.bal-fire{margin-top:16px}
+.bal-fire-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:#c4d4e2}.bal-fire-row b{color:#fff;margin-left:4px}
+.bal-bar{height:8px;border-radius:99px;background:#ffffff26;overflow:hidden;margin-top:8px}.bal-bar i{display:block;height:100%;min-width:6px;border-radius:99px;background:linear-gradient(90deg,#3ccf98,#e0a100);animation:xpgrow 1s ease-out}
+.bal-stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px;border-top:1px solid #ffffff22;padding-top:14px}
+.bal-stats>*{display:flex;flex-direction:column;gap:2px;padding:0 12px;border-left:1px solid #ffffff22;background:none;border-top:0;border-right:0;border-bottom:0;color:#fff;font:inherit;text-align:left}
+.bal-stats>*:first-child{border-left:0;padding-left:0}
+.bal-stats span{font-size:12px;color:#c4d4e2}.bal-stats strong{font-family:Manrope,sans-serif;font-size:16px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bal-stats small{font-size:11px;color:#9fb6c9}
+.bal-stats button{cursor:pointer;border-radius:0}.bal-stats button:hover .bal-rank{text-decoration:underline}
+.bal-rank{color:#ffd45c}
+
+/* Quick actions row */
+.quick-actions{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;background:#fff;border-radius:20px;padding:14px 8px;box-shadow:0 1px 2px #142b450a,0 6px 22px #142b450c;margin-bottom:18px}
+.qa{display:flex;flex-direction:column;align-items:center;gap:7px;padding:4px 2px;border-radius:12px;transition:.15s}
+.qa:hover{background:#f4f7f9}
+.qa-icon{width:46px;height:46px;border-radius:15px;display:grid;place-items:center}
+.qa-green .qa-icon{background:#e6f6ef;color:#0f805e}.qa-blue .qa-icon{background:#e8f1fc;color:#1f63b4}.qa-gold .qa-icon{background:#fdf3d9;color:#8a6400}.qa-navy .qa-icon{background:#e9edf3;color:#142b45}
+.qa-label{font-size:12px;font-weight:600;color:#33475b;text-align:center;line-height:1.2}
+@media (max-width:640px){.quick-actions{grid-template-columns:repeat(4,1fr);row-gap:14px}.bal-amount{font-size:30px}.bal-stats>*{padding:0 8px}.bal-stats strong{font-size:14px}}
