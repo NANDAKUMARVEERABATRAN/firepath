@@ -9,7 +9,7 @@ import Celebration from "@/components/game/Celebration";
 import DailyLesson from "@/components/game/DailyLesson";
 import DailyStreakCard from "@/components/game/DailyStreakCard";
 import XpToast from "@/components/game/XpToast";
-import { getDailyStreak, milestoneReached } from "@/lib/dailyStreak";
+import { getLearningStreak, milestoneReached } from "@/lib/learningStreak";
 import FireSlider from "@/components/game/FireSlider";
 import ProgressHistory from "@/components/game/ProgressHistory";
 import StepUpPlan from "@/components/game/StepUpPlan";
@@ -25,7 +25,7 @@ import { loadFinancialState, formatMoney, getPortfolioMix, type FinancialState }
 import { getBadges, getFireScore, getInvestmentStreak, targetExpenses, totalIncome } from "@/lib/fireScore";
 import { getCurrentLevel, getFreedomMetrics, getFreedomPath, getMotivation, getRank, getXp, PATH_LEVELS, RANKS, sipForYears } from "@/lib/freedomPath";
 import { analyzeGoal, goalCategories, statusLabel } from "@/lib/goals";
-import { getLessonOfDay, lessons as allLessons } from "@/lib/wisdom";
+import { getLessonOfWeek, lessons as allLessons } from "@/lib/wisdom";
 import { pickLesson, principlesInAction, type CoachSignals } from "@/lib/bookCoach";
 import { monthsToAutoFill, usualNumbers } from "@/lib/autoFill";
 import { investingPerMonth } from "@/lib/extraInvesting";
@@ -150,7 +150,7 @@ export default function JourneyPage() {
     };
   }, [game, state]);
 
-  const coachPick = useMemo(() => (coachSignals ? pickLesson(coachSignals, completedIds) : { lesson: getLessonOfDay(new Date(), completedIds), reason: null }), [coachSignals, completedIds]);
+  const coachPick = useMemo(() => (coachSignals ? pickLesson(coachSignals, completedIds) : { lesson: getLessonOfWeek(new Date(), completedIds), reason: null }), [coachSignals, completedIds]);
   const todaysLesson = useMemo(() => {
     const base = coachPick.lesson;
     if (!lessonOffset) return base;
@@ -205,16 +205,16 @@ export default function JourneyPage() {
     const { error } = await supabase.from("lesson_completions").upsert({ user_id: state.userId, lesson_id: lessonId, answered_correctly: correct }, { onConflict: "user_id,lesson_id", ignoreDuplicates: true });
     if (error) { setMessage(`Lesson not saved: ${error.message}. Run the goals & lessons migration in Supabase.`); return; }
     const now = new Date().toISOString();
-    const before = getDailyStreak(state.lessons.map(l => l.completed_at));
-    const after = getDailyStreak([...state.lessons.map(l => l.completed_at), now]);
+    const before = getLearningStreak(state.lessons.map(l => l.completed_at));
+    const after = getLearningStreak([...state.lessons.map(l => l.completed_at), now]);
     setState(current => current ? { ...current, lessons: [...current.lessons, { lesson_id: lessonId, answered_correctly: correct, completed_at: now }] } : current);
-    // Instant reward: XP toast, and a celebration when today’s lesson reaches a streak milestone.
-    const streakBonus = after.best > before.best && after.best <= 100 ? 5 : 0;
-    setToast(`+${30 + (correct ? 20 : 0) + streakBonus} XP${!before.doneToday ? ` · 🔥 ${after.current}-day streak` : ""}`);
-    const milestone = !before.doneToday ? milestoneReached(after.current) : null;
-    if (milestone) setCelebrate({ title: `🔥 ${milestone}-day streak!`, detail: milestone >= 30 ? "A month of learning every single day. This is how money habits become who you are." : "Small daily lessons compound, just like your investments. Keep the flame going tomorrow." });
+    // Instant reward: XP toast, and a celebration when this week’s lesson reaches a streak milestone.
+    const streakBonus = after.best > before.best && after.best <= 52 ? 10 : 0;
+    setToast(`+${30 + (correct ? 20 : 0) + streakBonus} XP${!before.doneThisWeek ? ` · 🔥 ${after.current}-week streak` : ""}`);
+    const milestone = !before.doneThisWeek ? milestoneReached(after.current) : null;
+    if (milestone) setCelebrate({ title: `🔥 ${milestone}-week streak!`, detail: milestone >= 13 ? "Months of learning, week after week. This is how money habits become who you are." : "Small weekly lessons compound, just like your investments. Keep the flame going next week." });
   }, [state]);
-  const dailyStreak = useMemo(() => getDailyStreak(state?.lessons.map(l => l.completed_at) ?? []), [state?.lessons]);
+  const learningStreak = useMemo(() => getLearningStreak(state?.lessons.map(l => l.completed_at) ?? []), [state?.lessons]);
 
   const money = (value: number) => formatMoney(value, game?.profile.currency ?? "INR");
 
@@ -241,10 +241,10 @@ export default function JourneyPage() {
   // Monthly reminder: balances change every month (markets, SIPs), so ask for an update once a month.
   const portfolioUpdated = Boolean(state?.accounts.some(a => a.kind === "asset" && (a.updated_at ?? "") >= thisMonth));
   const streakAtRisk = Boolean(game && game.streak > 0 && !loggedThisMonth);
-  const lessonToday = Boolean(state?.lessons.some(row => new Date(row.completed_at).toDateString() === now.toDateString()));
+  const lessonThisWeek = learningStreak.doneThisWeek;
   const checklist = [
     { label: `Log ${monthName}’s money`, href: "/month", done: loggedThisMonth, reward: "+60 XP · keeps your streak" },
-    { label: "Today’s book lesson", href: "#lesson", done: lessonToday, reward: "+50 XP · 2 minutes" },
+    { label: "This week’s book lesson", href: "#lesson", done: lessonThisWeek, reward: "+50 XP · 2 minutes" },
     { label: "Update your portfolio balances", href: "/accounts", done: portfolioUpdated, reward: "Keeps net worth & FIRE progress true" },
     ...(game && game.rate !== null && game.rate < 20 ? [{ label: "Hunt one spending leak", href: "/save-more", done: Boolean(state?.cutPlan), reward: "+40 XP per leak" }] : [{ label: "Set or fund a goal", href: "/goals", done: Boolean(state?.goals.length), reward: "+50 XP" }]),
     { label: game?.current ? `Quest: ${game.current.title}` : "Review your plan", href: game?.current?.href ?? "/plan", done: !game?.current, reward: "+250 XP" },
@@ -257,7 +257,7 @@ export default function JourneyPage() {
       <section className="journey-welcome">
         <p className="eyebrow"><Rocket size={14} /> YOUR FIRE GAME</p>
         <h1>Turn financial freedom into a game you can win.</h1>
-        <p>Clear 11 levels from “money map” to “financially independent” and Fat FIRE. Earn XP for every check-in, lesson and goal. Learn one idea a day from the world’s best money books.</p>
+        <p>Clear 11 levels from “money map” to “financially independent” and Fat FIRE. Earn XP for every check-in, lesson and goal. Learn one idea a week from the world’s best money books.</p>
         <Link href="/#fire-calculator" className="button button-primary">Sign in with Google to start</Link>
       </section>
     ) : !game && userId && state && !state.profile ? (
@@ -275,7 +275,7 @@ export default function JourneyPage() {
 
       <div className="journey-greeting"><h1>{greeting()}{firstName ? `, ${firstName}` : ""} 👋</h1><p>{game.current ? <>Today’s focus: <b>{game.current.title}</b></> : "Fat FIRE reached. Keep it that way."}</p></div>
 
-      <DailyStreakCard streak={dailyStreak} />
+      <DailyStreakCard streak={learningStreak} />
 
       <QuickLog compact onSaved={() => { setLoading(true); setReload(value => value + 1); }} />
 
@@ -295,7 +295,7 @@ export default function JourneyPage() {
             <h2>{why.note ? `“${why.note}”` : result.reasons.map(reason => reason.label).slice(0, 2).join(" · ")}</h2>
             <p>{why.dreamAge ? (onTrack ? `✅ You’re on track to be free by your dream age of ${why.dreamAge}.` : needed !== null ? `🎯 Dream age ${why.dreamAge}: invest about ${money(needed)}/month (now ${money(investingPerMonth(game.profile))}) to get there.` : `🎯 Dream age ${why.dreamAge} is a stretch — Lean or Barista FIRE could bring it within reach.`) : styleTip(result.style, game.profile.currency)}</p>
           </div>
-          <a href="/profile" className="text-link">Edit</a>
+          <Link href="/profile" className="text-link">Edit</Link>
         </section>;
       })()}
 
@@ -314,7 +314,7 @@ export default function JourneyPage() {
         </div>
       </section>
 
-      {new Date().getDate() <= 7 && state && state.snapshots.length > 0 && <a href="/report" className="report-alert"><span>📬</span><div><strong>Your monthly FIRE report is ready</strong><small>See what changed, how your habits did, and 3 things to focus on next.</small></div><ArrowRight size={18} /></a>}
+      {new Date().getDate() <= 7 && state && state.snapshots.length > 0 && <Link href="/report" className="report-alert"><span>📬</span><div><strong>Your monthly FIRE report is ready</strong><small>See what changed, how your habits did, and 3 things to focus on next.</small></div><ArrowRight size={18} /></Link>}
       {(() => {
         // Market-fall coach: equity share of the FIRE portfolio from itemised funds/stocks (else a typical 70%).
         const fireItems = (state?.accounts ?? []).filter(a => a.kind === "asset" && a.fire_treatment === "available" && !a.goal_id);
@@ -322,7 +322,7 @@ export default function JourneyPage() {
         const equity = fireItems.filter(a => a.investment_type === "mutual_fund" || a.investment_type === "stocks").reduce((s, a) => s + a.current_value, 0);
         return <MarketCoach accessible={Math.max(0, game.profile.investableAssets ?? game.profile.assets)} equityShare={fireTotal > 0 ? equity / fireTotal : 0.7} monthlyInvestment={investingPerMonth(game.profile)} target={game.metrics.fireTarget} realReturn={(state?.plan.expected_return ?? 10) - (state?.plan.inflation_rate ?? 6)} />;
       })()}
-      {recapYearFor().season && <a href="/recap" className="saver-strip recap-strip"><span className="saver-strip-emoji">🎉</span><div><small>YEAR IN REVIEW</small><strong>Your {recapYearFor().year} FIRE recap is ready</strong><span>How much you invested, your best month and how far you moved towards freedom.</span></div><ArrowRight size={18} /></a>}
+      {recapYearFor().season && <Link href="/recap" className="saver-strip recap-strip"><span className="saver-strip-emoji">🎉</span><div><small>YEAR IN REVIEW</small><strong>Your {recapYearFor().year} FIRE recap is ready</strong><span>How much you invested, your best month and how far you moved towards freedom.</span></div><ArrowRight size={18} /></Link>}
       <PushToggle variant="card" />
       {stepUpDue && state && <div className="stepup-alert"><span>📈</span><div><strong>It’s step-up month!</strong><small>Raise your monthly investment from {money(game.profile.monthly_investment)} to {money(stepUpTarget)} (+{state.plan.step_up_percent}%). Then tap Done.</small></div><button type="button" className="button button-primary" onClick={() => void confirmStepUp()}>Done ✓</button></div>}
       {(() => {
@@ -330,16 +330,16 @@ export default function JourneyPage() {
         const stale = (state?.accounts ?? []).filter(a => a.kind === "asset" && a.fire_treatment === "later" && (daysSince(a.updated_at) ?? 0) > 90);
         if (!stale.length) return null;
         const months = Math.floor(Math.max(...stale.map(a => daysSince(a.updated_at) ?? 0)) / 30);
-        return <a href="/accounts" className="saver-strip tone-warn later-reminder"><span className="saver-strip-emoji">🏛️</span><div><small>QUARTERLY CHECK</small><strong>Update {stale.map(a => a.name).slice(0, 3).join(", ")}{stale.length > 3 ? "…" : ""}</strong><span>Last updated {months} months ago. Salary contributions and interest add up, so check your EPF passbook / NPS statement and enter the new balance.</span></div><ArrowRight size={18} /></a>;
+        return <Link href="/accounts" className="saver-strip tone-warn later-reminder"><span className="saver-strip-emoji">🏛️</span><div><small>QUARTERLY CHECK</small><strong>Update {stale.map(a => a.name).slice(0, 3).join(", ")}{stale.length > 3 ? "…" : ""}</strong><span>Last updated {months} months ago. Salary contributions and interest add up, so check your EPF passbook / NPS statement and enter the new balance.</span></div><ArrowRight size={18} /></Link>;
       })()}
-      {!streakAtRisk && now.getDate() <= 10 && (!loggedThisMonth || !portfolioUpdated) && <div className="new-month-alert"><span>🗓️</span><div><strong>New month, quick update</strong><small>{!loggedThisMonth && !portfolioUpdated ? `Log ${monthName}’s money and update your portfolio balances. Together it takes about 2 minutes.` : !loggedThisMonth ? `Log ${monthName}’s money to keep your progress true.` : "Update your portfolio balances so net worth and FIRE progress stay true."}</small></div><div className="new-month-actions">{!loggedThisMonth && <a href="/month" className="button button-primary">Log month</a>}{!portfolioUpdated && <a href="/accounts" className="button button-secondary">Update portfolio</a>}</div></div>}
+      {!streakAtRisk && now.getDate() <= 10 && (!loggedThisMonth || !portfolioUpdated) && <div className="new-month-alert"><span>🗓️</span><div><strong>New month, quick update</strong><small>{!loggedThisMonth && !portfolioUpdated ? `Log ${monthName}’s money and update your portfolio balances. Together it takes about 2 minutes.` : !loggedThisMonth ? `Log ${monthName}’s money to keep your progress true.` : "Update your portfolio balances so net worth and FIRE progress stay true."}</small></div><div className="new-month-actions">{!loggedThisMonth && <Link href="/month" className="button button-primary">Log month</Link>}{!portfolioUpdated && <Link href="/accounts" className="button button-secondary">Update portfolio</Link>}</div></div>}
       {(() => {
         const pending = autoFilled.length ? autoFilled : (state?.checkins ?? []).filter(c => c.auto_filled).map(c => c.month_start).slice(0, 3);
         if (!pending.length) return null;
         const names = pending.map(m => new Date(`${m}T12:00:00`).toLocaleDateString("en-IN", { month: "long" }));
         return <a href={`/month?month=${pending[0]}`} className="saver-strip tone-warn autofill-strip"><span className="saver-strip-emoji">📝</span><div><small>NOT LOGGED, SO WE FILLED IT IN</small><strong>{names.join(" & ")}: your usual numbers were used</strong><span>Check {pending.length > 1 ? "them" : "it"} and save. Confirmed months earn +60 XP and make your savings rate and report accurate.</span></div><ArrowRight size={18} /></a>;
       })()}
-      {streakAtRisk && <a href="/month" className="streak-alert"><Flame size={20} /><div><strong>Your {game.streak}-month streak is at risk!</strong><span>Log {monthName} to keep it alive — it takes 30 seconds. +60 XP</span></div><ArrowRight size={18} /></a>}
+      {streakAtRisk && <Link href="/month" className="streak-alert"><Flame size={20} /><div><strong>Your {game.streak}-month streak is at risk!</strong><span>Log {monthName} to keep it alive — it takes 30 seconds. +60 XP</span></div><ArrowRight size={18} /></Link>}
 
       {!streakAtRisk && <section className="motivation-banner">
         <h2>{game.motivation.headline}</h2>
@@ -350,16 +350,16 @@ export default function JourneyPage() {
         const tier = getSavingsTier(game.rate);
         const next = getNextTier(game.rate);
         const needed = next ? cutNeededForRate(totalIncome(game.profile), game.profile.monthly_expenses, next.min) : 0;
-        return <a href="/save-more" className={`saver-strip tone-${tier.tone}`}>
+        return <Link href="/save-more" className={`saver-strip tone-${tier.tone}`}>
           <span className="saver-strip-emoji">{tier.emoji}</span>
           <div><small>SAVER LEVEL · {game.rate.toFixed(0)}% SAVED</small><strong>{tier.name}</strong><span>{next ? (tier.tone === "danger" ? `Find ${money(needed)}/month to reach ${next.emoji} ${next.name}. Tap to hunt spending leaks.` : `Next: ${next.emoji} ${next.name} at ${next.min}% — ${money(needed)}/month away.`) : "Top saver level! Keep it up."}</span></div>
           <ArrowRight size={18} />
-        </a>;
+        </Link>;
       })()}
 
       <section className="month-checklist">
         <div className="month-checklist-head"><h2>This month’s missions</h2><span>{checklist.filter(item => item.done).length}/{checklist.length} done</span></div>
-        <div className="month-checklist-items">{checklist.map(item => <a key={item.label} href={item.href} className={item.done ? "done" : ""}><span className="check-dot">{item.done ? <CheckCircle2 size={18} /> : null}</span><div><strong>{item.label}</strong><small>{item.done ? "Done ✓" : item.reward}</small></div></a>)}</div>
+        <div className="month-checklist-items">{checklist.map(item => <Link key={item.label} href={item.href} className={item.done ? "done" : ""}><span className="check-dot">{item.done ? <CheckCircle2 size={18} /> : null}</span><div><strong>{item.label}</strong><small>{item.done ? "Done ✓" : item.reward}</small></div></Link>)}</div>
       </section>
 
       <section className="freedom-metrics">
@@ -372,16 +372,16 @@ export default function JourneyPage() {
       <p className="journey-note">Estimates use a {state?.plan.expected_return}% return and {state?.plan.inflation_rate}% inflation (real growth {((state?.plan.expected_return ?? 10) - (state?.plan.inflation_rate ?? 6)).toFixed(1)}%) in today’s money. Change them in your <Link href="/plan">FIRE plan</Link>. Illustrative only — not a guarantee or investment advice.</p>
 
       {state && <ProgressHistory snapshots={state.snapshots} />}
-      {state && state.checkins.length >= 2 && <a href="/trends" className="saver-strip tone-ok trends-link"><span className="saver-strip-emoji">📊</span><div><small>MONEY TRENDS</small><strong>See where your money went, month after month</strong><span>Savings rate, spending vs investing, and your best months.</span></div></a>}
+      {state && state.checkins.length >= 2 && <Link href="/trends" className="saver-strip tone-ok trends-link"><span className="saver-strip-emoji">📊</span><div><small>MONEY TRENDS</small><strong>See where your money went, month after month</strong><span>Savings rate, spending vs investing, and your best months.</span></div></Link>}
 
       {FAMILY_FIRE_ENABLED && state && (() => {
         // Family FIRE strip: streak + who still has to log this month, or an invite to plan together.
-        if (!family || family.members.length < 2) return <a href="/family" className="saver-strip tone-ok family-strip"><span className="saver-strip-emoji">👨‍👩‍👧</span><div><small>FAMILY FIRE</small><strong>{family ? "Invite your partner to your family plan" : pendingFamilyInvite ? "You’ve been invited to a family plan: join now" : "Plan freedom for your family, together"}</strong><span>One family freedom number and date, a shared monthly streak, and +50 XP for every month you all log.</span></div></a>;
+        if (!family || family.members.length < 2) return <Link href="/family" className="saver-strip tone-ok family-strip"><span className="saver-strip-emoji">👨‍👩‍👧</span><div><small>FAMILY FIRE</small><strong>{family ? "Invite your partner to your family plan" : pendingFamilyInvite ? "You’ve been invited to a family plan: join now" : "Plan freedom for your family, together"}</strong><span>One family freedom number and date, a shared monthly streak, and +50 XP for every month you all log.</span></div></Link>;
         const month = monthStartOf();
         const loggedMe = state.checkins.some(c => c.month_start === month && !c.auto_filled);
         const waiting = family.members.filter(m => (m.user_id === state.userId ? !loggedMe : !(m.data?.loggedMonths ?? []).includes(month))).map(m => (m.user_id === state.userId ? "you" : m.display_name || "a member"));
         const streak = familyStreak(family.members.map(m => (m.user_id === state.userId && m.data ? { data: { ...m.data, loggedMonths: loggedMe ? [month, ...m.data.loggedMonths] : m.data.loggedMonths } } : m)));
-        return <a href="/family" className={`saver-strip family-strip ${waiting.length ? "tone-warn" : "tone-ok"}`}><span className="saver-strip-emoji">{streak >= 3 ? "🔥" : "👨‍👩‍👧"}</span><div><small>FAMILY FIRE{streak ? ` · ${streak}-MONTH FAMILY STREAK` : ""}</small><strong>{waiting.length ? `Waiting on ${waiting.join(" & ")} to log this month` : "Everyone logged this month 🎉"}</strong><span>See your family’s freedom number and date together.</span></div></a>;
+        return <Link href="/family" className={`saver-strip family-strip ${waiting.length ? "tone-warn" : "tone-ok"}`}><span className="saver-strip-emoji">{streak >= 3 ? "🔥" : "👨‍👩‍👧"}</span><div><small>FAMILY FIRE{streak ? ` · ${streak}-MONTH FAMILY STREAK` : ""}</small><strong>{waiting.length ? `Waiting on ${waiting.join(" & ")} to log this month` : "Everyone logged this month 🎉"}</strong><span>See your family’s freedom number and date together.</span></div></Link>;
       })()}
 
       {state && <StepUpPlan userId={state.userId} age={game.profile.age} accessible={Math.max(0, game.profile.investableAssets ?? game.profile.assets)} monthlyInvestment={investingPerMonth(game.profile)} target={game.metrics.fireTarget} plan={state.plan} money={money} onSaved={(percent, month) => setState(current => current ? { ...current, plan: { ...current.plan, step_up_percent: percent, step_up_month: month } } : current)} />}
@@ -425,9 +425,9 @@ export default function JourneyPage() {
 
           <ShareMilestone milestones={getMilestones({ fireProgress: game.metrics.fireProgress, rankName: game.rank.name, rankNumber: game.rank.rankNumber, streak: game.streak, levelsCleared: game.path.filter(level => level.cleared).length, freedomMonths: game.metrics.freedomMonths, lessons: state?.lessons.length ?? 0, progressGain: state ? getProgressSummary(state.snapshots).progressGain : 0 })} />
 
-          <a href="/invite" className="side-card feedback-teaser invite-teaser"><span>🎁</span><div><strong>Give a friend a month of Pro</strong><small>They get 30 days free, you earn points that pay for your plan.</small></div></a>
-          {foundingOpen() && <a href="/pricing" className="side-card feedback-teaser founding-teaser"><span>🏅</span><div><strong>Founding member: ₹{FOUNDING.yearly}/year for {FOUNDING.years} years</strong><small>First {FOUNDING.spots.toLocaleString("en-IN")} members only. Reserve now, no payment until it opens.</small></div></a>}
-          <a href="/feedback" className="side-card feedback-teaser"><span>💡</span><div><strong>Got an idea for FIREpath?</strong><small>Tell us — earn points you can use to pay for Pro.</small></div></a>
+          <Link href="/invite" className="side-card feedback-teaser invite-teaser"><span>🎁</span><div><strong>Give a friend a month of Pro</strong><small>They get 30 days free, you earn points that pay for your plan.</small></div></Link>
+          {foundingOpen() && <Link href="/pricing" className="side-card feedback-teaser founding-teaser"><span>🏅</span><div><strong>Founding member: ₹{FOUNDING.yearly}/year for {FOUNDING.years} years</strong><small>First {FOUNDING.spots.toLocaleString("en-IN")} members only. Reserve now, no payment until it opens.</small></div></Link>}
+          <Link href="/feedback" className="side-card feedback-teaser"><span>💡</span><div><strong>Got an idea for FIREpath?</strong><small>Tell us — earn points you can use to pay for Pro.</small></div></Link>
 
           <section className="side-card">
             <div className="side-card-head"><h3><Target size={16} /> Your goals</h3><Link href="/goals" className="text-link">Manage →</Link></div>

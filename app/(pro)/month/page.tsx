@@ -359,7 +359,7 @@ export default function ThisMonthPage() {
         <div className="tm-grid">
           <Amount label="Invested from your bank" hint="SIPs, stocks, PPF, extra NPS. Not salary EPF/NPS" value={form.invested} onChange={set("invested")} symbol={country.symbol} />
           <Amount label="Bonus or extra money invested (one-off)" hint="Bonus, incentive, RSU sale or gift you invested this month. Keep it out of take-home above" value={form.extraInvested} onChange={set("extraInvested")} symbol={country.symbol} />
-          <Amount label="Loan EMIs & card payments" hint="Home, car, personal, gold loans, credit card" value={form.emis} onChange={set("emis")} symbol={country.symbol} />
+          <Amount label="Loan EMIs" hint="Home, car, personal, gold, education loans. Not your credit-card bill: what you bought on the card is already in spending above" value={form.emis} onChange={set("emis")} symbol={country.symbol} />
         </div>
       </section>
 

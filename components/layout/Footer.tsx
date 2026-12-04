@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { TrendingUp } from "lucide-react";
 
 export default function Footer() {
@@ -7,7 +8,7 @@ export default function Footer() {
         <div className="footer-top">
           <div className="brand footer-brand"><span className="brand-mark"><TrendingUp size={18}/></span><span>FIRE<span className="brand-accent">path</span></span></div>
           <p>Know Your Wealth. Plan Your Freedom.</p>
-          <div className="footer-links"><a href="/#features">Features</a><a href="/pricing">Pricing</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund-policy">Refunds</a><a href="/delete-account">Delete account</a></div>
+          <div className="footer-links"><Link href="/#features">Features</Link><Link href="/pricing">Pricing</Link><Link href="/contact">Contact</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/refund-policy">Refunds</Link><Link href="/delete-account">Delete account</Link></div>
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} FIREpath. All rights reserved.</span>

@@ -1,5 +1,7 @@
 "use client";
 
+
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, Crown, Lock, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -10,7 +12,7 @@ import { useCountry } from "@/lib/useCountry";
 export const proBenefits = [
   { emoji: "🗺️", title: "Your 11-level Freedom Path", text: "Always know your next step — from first budget to financial independence." },
   { emoji: "🎯", title: "FIRE score & freedom date", text: "A 100-point score, the age you could be free, and a slider to bring it closer." },
-  { emoji: "📚", title: "Daily lessons from top money books", text: "Psychology of Money, Rich Dad Poor Dad and more — in 2 minutes, with Indian examples." },
+  { emoji: "📚", title: "Weekly lessons from top money books", text: "Psychology of Money, Rich Dad Poor Dad and more — in 2 minutes, with Indian examples." },
   { emoji: "🏆", title: "XP, ranks, streaks & badges", text: "Turn good money habits into a game you actually want to play." },
   { emoji: "🏠", title: "Goals with exact monthly SIPs", text: "Home, education, wedding, travel — see what to invest each month." },
   { emoji: "📊", title: "Portfolio & true net worth", text: "MFs, stocks, EPF, PPF, gold, property — what counts for FIRE and what doesn’t." },
@@ -157,7 +159,7 @@ export default function Paywall({ status, onStarted, signedIn, feature }: Props)
           {message && <p className="profile-status" role="status">{message}</p>}
         </div>
       </div>
-      <p className="paywall-free"><Lock size={13} /> The FIRE calculator and your freedom number stay free forever. <a href="/#fire-calculator">Use the free calculator →</a></p>
+      <p className="paywall-free"><Lock size={13} /> The FIRE calculator and your freedom number stay free forever. <Link href="/#fire-calculator">Use the free calculator →</Link></p>
     </section>
   );
 }

@@ -4,7 +4,7 @@ const features = [
   { icon: Map, title: "The Freedom Path", text: "Clear 11 levels — from your first money map to financial independence and Fat FIRE — with one clear next step at every stage." },
   { icon: Trophy, title: "XP, Ranks & Streaks", text: "Earn XP for check-ins, lessons and goals. Climb from Rookie Saver to Financially Free Legend." },
   { icon: Gauge, title: "FIRE Progress Score", text: "A 100-point score across savings, investing, emergency fund, protection, debt and FIRE progress." },
-  { icon: BookOpen, title: "Daily Book Lessons", text: "One idea a day from The Psychology of Money, Rich Dad Poor Dad and more — with an Indian example and quiz." },
+  { icon: BookOpen, title: "Weekly Book Lessons", text: "One idea a week from The Psychology of Money, Rich Dad Poor Dad and more — with an Indian example and quiz." },
   { icon: Target, title: "Life Goals", text: "Home, education, wedding, travel: see the inflation-adjusted cost and the monthly SIP you need." },
   { icon: Wallet, title: "Portfolio Tracker", text: "Track mutual funds, stocks, FDs, PPF, EPF, NPS and gold — and see how many months of freedom you already own." },
 ];

@@ -1,5 +1,5 @@
 /**
- * Daily book lessons. Each is an original summary of a broad idea associated with the book,
+ * Weekly book lessons. Each is an original summary of a broad idea associated with the book,
  * paired with an Indian example and a one-question quiz. They are not quotations or endorsements.
  */
 export type Lesson = {
@@ -317,10 +317,11 @@ export function lessonExample(lesson: Lesson, currency?: string | null): string 
   return lesson.exampleUae ?? uaeExamples[lesson.id] ?? lesson.example;
 }
 
-/** Deterministic daily lesson so everyone sees the same one on a given day. */
-export function getLessonOfDay(date = new Date(), completed: string[] = []): Lesson {
+/** Deterministic weekly lesson (weeks start Monday) so everyone sees the same one in a given week. */
+export function getLessonOfWeek(date = new Date(), completed: string[] = []): Lesson {
   const dayIndex = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
+  const weekIndex = Math.floor((dayIndex + 3) / 7); // 1 Jan 1970 was a Thursday: +3 makes weeks turn over on Monday
   const pending = lessons.filter(lesson => !completed.includes(lesson.id));
   const pool = pending.length ? pending : lessons;
-  return pool[dayIndex % pool.length];
+  return pool[weekIndex % pool.length];
 }

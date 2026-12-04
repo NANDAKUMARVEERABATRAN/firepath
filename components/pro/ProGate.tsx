@@ -1,5 +1,7 @@
 "use client";
 
+
+import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Header from "@/components/layout/Header";
@@ -64,7 +66,7 @@ export default function ProGate({ children }: { children: ReactNode }) {
   if (pro) {
     return <ProContext.Provider value={{ pro: true }}>
       {state.setupMissing && state.signedIn && <div className="pro-bar warn">Pro access check is off: run supabase/migrations/202611260015_subscriptions.sql in Supabase.</div>}
-      {status.state === "trial" && status.daysLeft <= 3 && <a className="pro-bar" href="/pricing">⏳ {status.daysLeft} day{status.daysLeft === 1 ? "" : "s"} left in your free trial — see Pro plans →</a>}
+      {status.state === "trial" && status.daysLeft <= 3 && <Link className="pro-bar" href="/pricing">⏳ {status.daysLeft} day{status.daysLeft === 1 ? "" : "s"} left in your free trial — see Pro plans →</Link>}
       {graceAccess && <div className="pro-bar">🎁 Your trial has ended, but Pro stays free for you until online payments open. Enjoy!</div>}
       {celebration}
       {children}
@@ -75,7 +77,7 @@ export default function ProGate({ children }: { children: ReactNode }) {
   if (isProOnlyPage(pathname)) return <><Header /><main className="container pro-page">{celebration}<FreedomNumberCard /><Paywall status={status} signedIn onStarted={() => { setWelcome("trial"); void check(); }} feature={pathname} /></main><Footer /></>;
   const pausedUntil = status.state === "paused" && status.pausedUntil ? status.pausedUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "";
   return <ProContext.Provider value={{ pro: false }}>
-    {pausedUntil ? <a className="pro-bar free" href="/account">⏸️ Pro is paused until {pausedUntil}. Your data is safe. Resume any time →</a> : <a className="pro-bar free" href="/pricing">You’re on the free plan: the FIRE calculator and your freedom number. Pro unlocks everything else →</a>}
+    {pausedUntil ? <Link className="pro-bar free" href="/account">⏸️ Pro is paused until {pausedUntil}. Your data is safe. Resume any time →</Link> : <Link className="pro-bar free" href="/pricing">You’re on the free plan: the FIRE calculator and your freedom number. Pro unlocks everything else →</Link>}
     {celebration}
     {children}
   </ProContext.Provider>;

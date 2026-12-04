@@ -1,5 +1,7 @@
 "use client";
 
+
+import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Rocket } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -83,7 +85,7 @@ export default function QuickSetup({ userId, name, onDone }: { userId: string; n
       {step === 2 && preview && <div className="setup-preview"><span>Your FIRE number</span><strong>{formatMoney(preview.target, country.currency)}</strong><small>{preview.years === null ? "Start investing monthly to set your freedom date." : preview.years === 0 ? "You may already be there! 🎉" : `At this pace, about ${preview.years.toFixed(0)} years to freedom — let’s make that shorter.`}</small></div>}
       {message && <p className="profile-status">{message}</p>}
       <div className="quick-setup-actions">
-        {step > 0 ? <button type="button" className="text-link" onClick={() => setStep(step - 1)}><ArrowLeft size={14} /> Back</button> : <a className="text-link" href="/profile">Use the detailed form</a>}
+        {step > 0 ? <button type="button" className="text-link" onClick={() => setStep(step - 1)}><ArrowLeft size={14} /> Back</button> : <Link className="text-link" href="/profile">Use the detailed form</Link>}
         {step < steps.length - 1
           ? <button type="button" className="button button-primary" disabled={!canContinue} onClick={() => setStep(step + 1)}>Continue <ArrowRight size={16} /></button>
           : <button type="button" className="button button-primary" disabled={!canContinue || saving} onClick={() => void finish()}>{saving ? "Starting…" : "Start my journey 🚀"}</button>}

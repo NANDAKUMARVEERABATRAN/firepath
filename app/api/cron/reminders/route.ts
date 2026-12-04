@@ -4,7 +4,7 @@ import webpush from "web-push";
 import { fetchMarket } from "@/lib/marketData";
 import { indiaToday, pickReminder } from "@/lib/reminders";
 import { getInvestmentStreak } from "@/lib/fireScore";
-import { getDailyStreak } from "@/lib/dailyStreak";
+import { getLearningStreak, weekKey } from "@/lib/learningStreak";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -56,8 +56,8 @@ export async function GET(request: Request) {
         daysSincePortfolioUpdate: assets.length ? daysSince(newest(assets)) : null,
         daysSinceLaterUpdate: later.length ? daysSince(newest(later)) : null,
         market: market ? { mood: market.mood, drawdown: market.drawdown } : null,
-        // Shift to India time so "today" and each lesson day match the person’s calendar (the server runs on UTC).
-        learning: (() => { const ist = (iso: string) => new Date(new Date(iso).getTime() + IST_MS).toISOString(); const d = getDailyStreak((lessons.data ?? []).map(l => ist(l.completed_at)), new Date(Date.now() + IST_MS)); return { streak: d.current, doneToday: d.doneToday }; })(),
+        // Shift to India time so this week and each lesson’s week match the person’s calendar (the server runs on UTC).
+        learning: (() => { const ist = (iso: string) => new Date(new Date(iso).getTime() + IST_MS).toISOString(); const nowIst = new Date(Date.now() + IST_MS); const d = getLearningStreak((lessons.data ?? []).map(l => ist(l.completed_at)), nowIst); return { streak: d.current, doneThisWeek: d.doneThisWeek, daysLeft: d.daysLeft, week: weekKey(nowIst) }; })(),
         sent: new Set((log.data ?? []).map(l => `${l.kind}:${l.period}`)),
       });
       if (!reminder) continue;

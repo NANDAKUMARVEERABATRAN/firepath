@@ -125,7 +125,7 @@ export default function FireCalculator() {
               { emoji: "🗺️", title: "Your next 3 steps", lines: ["Level 3 · Starter safety net", "Level 4 · Shield your family", "Level 5 · Clear expensive debt"] },
               { emoji: "🎯", title: "Your FIRE score", lines: ["Score: 72 / 100", "Strongest: Regular investing", "Fix first: Emergency buffer"] },
               { emoji: "🏠", title: "Your goals", lines: [`Home down payment · ${money(country.calculator.monthlyInvestment * 0.7)}/mo`, `Kids’ education · ${money(country.calculator.monthlyInvestment * 0.35)}/mo`, `Left for FIRE · ${money(country.calculator.monthlyInvestment * 0.25)}/mo`] },
-              { emoji: "📚", title: "Today’s lesson", lines: ["The Psychology of Money", "“Know what ‘enough’ is”", "2-minute read + quiz"] },
+              { emoji: "📚", title: "This week’s lesson", lines: ["The Psychology of Money", "“Know what ‘enough’ is”", "2-minute read + quiz"] },
             ].map(card => <article className="pro-teaser-card" key={card.title}>
               <span className="pro-teaser-emoji">{card.emoji}</span><strong>{card.title}</strong>
               <div className="pro-teaser-blur" aria-hidden="true">{card.lines.map(line => <span key={line}>{line}</span>)}</div>

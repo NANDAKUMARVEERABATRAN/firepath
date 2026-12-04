@@ -292,7 +292,7 @@ export default function AccountsPage() {
                 <option value="">🔥 My financial freedom (FIRE)</option>
                 {goals.filter(goal => !goal.done || goal.id === values.goal_id).map(goal => <option key={goal.id} value={goal.id}>{goal.emoji} Goal: {goal.name}</option>)}
               </select>
-              <small>{values.goal_id ? "Counts toward this goal — kept out of your FIRE portfolio so nothing is counted twice." : goals.length ? "Saving this for a house, kids or a trip? Pick that goal instead." : <>Saving for a house, kids or a trip? <a href="/goals">Create that goal</a> and link this money to it.</>}</small>
+              <small>{values.goal_id ? "Counts toward this goal — kept out of your FIRE portfolio so nothing is counted twice." : goals.length ? "Saving this for a house, kids or a trip? Pick that goal instead." : <>Saving for a house, kids or a trip? <Link href="/goals">Create that goal</Link> and link this money to it.</>}</small>
             </label>}
             {values.kind === "liability" && <>
               <label className="profile-field"><span>Monthly EMI / payment ({country.symbol})</span><input type="number" inputMode="numeric" min="0" step="any" value={values.monthly_payment} onChange={event => setValues(current => ({ ...current, monthly_payment: event.target.value }))} /></label>

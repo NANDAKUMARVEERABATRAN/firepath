@@ -1,5 +1,7 @@
 "use client";
 
+
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { formatMoney } from "@/lib/financialState";
@@ -35,7 +37,7 @@ export default function FireSlider({ age, accessible, monthlyInvestment, target,
           {diff !== null && Math.abs(diff) >= 0.1 && <em className={diff > 0 ? "good" : "bad"}>{diff > 0 ? `🚀 ${diff.toFixed(1)} years sooner` : `${Math.abs(diff).toFixed(1)} years later`}</em>}
         </div>
       </div>
-      <p className="journey-note">In today’s money, {realReturn.toFixed(1)}% real growth. Like what you see? Increase your SIP, then update it in your <a href="/month">monthly check-in</a>.</p>
+      <p className="journey-note">In today’s money, {realReturn.toFixed(1)}% real growth. Like what you see? Increase your SIP, then update it in your <Link href="/month">monthly check-in</Link>.</p>
     </section>
   );
 }

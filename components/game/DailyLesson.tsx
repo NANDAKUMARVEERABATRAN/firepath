@@ -10,7 +10,7 @@ type Props = {
   completed: boolean;
   onAnswer: (lessonId: string, correct: boolean) => Promise<void>;
   onNext?: () => void;
-  /** Why this lesson was picked today (the book coach), shown above the lesson. */
+  /** Why this lesson was picked this week (the book coach), shown above the lesson. */
   reason?: string | null;
 };
 
@@ -30,7 +30,7 @@ export default function DailyLesson({ lesson, completed, onAnswer, onNext, reaso
 
   return (
     <article className="lesson-card">
-      <p className="eyebrow"><BookOpen size={14} /> TODAY’S BOOK LESSON · +30–50 XP</p>
+      <p className="eyebrow"><BookOpen size={14} /> THIS WEEK’S BOOK LESSON · +30–50 XP</p>
       {reason && <p className="lesson-why">🎯 Picked for you: {reason}</p>}
       <span className="lesson-book">From the ideas in <b>{lesson.book}</b> by {lesson.author}</span>
       <h3>{lesson.title}</h3>
@@ -47,7 +47,7 @@ export default function DailyLesson({ lesson, completed, onAnswer, onNext, reaso
         {answered && <p className={`lesson-result ${correct ? "good" : "retry"}`}>{correct ? <CheckCircle2 size={16} /> : <XCircle size={16} />} {correct ? "Correct! +50 XP." : "Not quite — you still earn +30 XP for learning."} {lesson.explain}</p>}
         {completed && !answered && <p className="lesson-result good"><CheckCircle2 size={16} /> You’ve completed this lesson before. Answer again for practice.</p>}
       </div>
-      <div className="lesson-challenge"><strong>Today’s micro-challenge</strong><span>{lesson.challenge}</span></div>
+      <div className="lesson-challenge"><strong>This week’s micro-challenge</strong><span>{lesson.challenge}</span></div>
       {answered && onNext && <button type="button" className="text-link lesson-next" onClick={() => { setChoice(null); onNext(); }}>Next lesson →</button>}
     </article>
   );

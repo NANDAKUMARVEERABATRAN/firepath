@@ -1,10 +1,10 @@
 /**
  * Book ideas that react to what the person actually does:
- *  1. pickLesson — today's lesson follows their weakest spot (spending up, markets down, low savings…).
+ *  1. pickLesson — this week's lesson follows their weakest spot (spending up, markets down, low savings…).
  *  2. principlesInAction — book ideas earned by behaviour (investing every month, a 6-month buffer…), not by reading.
  * Neither touches the FIRE number or FIRE progress, which measure money only.
  */
-import { getLessonOfDay, lessons, type Lesson } from "./wisdom.ts";
+import { getLessonOfWeek, lessons, type Lesson } from "./wisdom.ts";
 
 export type CoachSignals = {
   savingsRate: number; // %
@@ -37,14 +37,14 @@ const RULES: Rule[] = [
 
 export type LessonPick = { lesson: Lesson; reason: string | null };
 
-/** Today's lesson: the first rule that applies and has a lesson not yet completed; otherwise the usual daily rotation. */
+/** This week's lesson: the first rule that applies and has a lesson not yet completed; otherwise the usual weekly rotation. */
 export function pickLesson(signals: CoachSignals, completed: string[], date = new Date()): LessonPick {
   for (const rule of RULES) {
     if (!rule.when(signals)) continue;
     const id = rule.lessons.find(l => !completed.includes(l) && lessons.some(x => x.id === l));
     if (id) return { lesson: lessons.find(x => x.id === id)!, reason: rule.why(signals) };
   }
-  return { lesson: getLessonOfDay(date, completed), reason: null };
+  return { lesson: getLessonOfWeek(date, completed), reason: null };
 }
 
 export type PrincipleFacts = {

@@ -46,7 +46,7 @@ export function quickLogInstructions(currency: string, today: string): string {
   return `You turn one casual line about someone's money into structured data for a personal FIRE (financial independence) app. The text may be English, Hindi or Hinglish. Amounts are in ${currency}. Today is ${today}.
 Rules:
 - Convert amounts to plain numbers: 1.2L / 1.2 lakh = 120000, 3k = 3000, 2 crore / 2Cr = 20000000, "das hazaar" = 10000.
-- checkin = THIS MONTH's totals only when stated: income (take-home that reached the bank), salary_pf (EPF/VPF deducted from salary), salary_pension (NPS deducted from salary), investment_income (dividends/interest/rent received), expenses (ONLY if the person states their total spending for the month), invested (SIPs/stocks/PPF etc. paid from the bank this month), debt_paid (loan EMIs and card payments this month). Use null for anything not mentioned. Never guess.
+- checkin = THIS MONTH's totals only when stated: income (take-home that reached the bank), salary_pf (EPF/VPF deducted from salary), salary_pension (NPS deducted from salary), investment_income (dividends/interest/rent received), expenses (ONLY if the person states their total spending for the month), invested (SIPs/stocks/PPF etc. paid from the bank this month), debt_paid (loan EMIs this month; NOT a credit-card bill payment, because the purchases on the card are already spending: put a card bill in unclear instead). Use null for anything not mentioned. Never guess.
 - spending = individual purchases or bills (rent, Swiggy, groceries, petrol, school fees…), one entry each, with the best category and a short note (merchant or item). date as YYYY-MM-DD only if a specific day is mentioned, else null. Rent and maintenance are housing; restaurants and food delivery are dining; fuel, cabs and metro are transport; phone, internet and electricity are utilities; shopping, OTT and gym are personal; money to parents is family.
 - Do not put EMIs or investments in spending: EMIs go to checkin.debt_paid, SIPs to checkin.invested.
 - holdings = current BALANCES of savings, investments, property or loans (e.g. "PPF balance 3.2 lakh", "home loan outstanding 25L", "FD of 2 lakh", "mutual funds worth 8L"). Not monthly contributions.
@@ -179,7 +179,9 @@ export function basicQuickLog(text: string, today: string, readAmount: (s: strin
     else if (/\b(epf|pf|vpf|provident)\b/.test(lower)) add("salary_pf", amount);
     else if (/\bnps\b/.test(lower)) add(salaryContext || /\b(kata|deduct\w*|cut|from salary)\b/.test(lower) ? "salary_pension" : "invested", amount);
     else if (/\b(sip|invest\w*|mutual fund|stocks?|ppf|deposit(ed)?|rd)\b/.test(lower)) add("invested", amount);
-    else if (/\b(emi|loan|card bill|credit card|card payment)\b/.test(lower)) add("debt_paid", amount);
+    // A credit-card bill pays for purchases already counted as spending: adding it again would show a false overspend.
+    else if (/\b(card bill|credit card|card payment)\b/.test(lower)) result.unclear.push(`Skipped the card bill “${chunk.slice(0, 30)}”: what you bought on the card is already spending`);
+    else if (/\b(emi|loan)\b/.test(lower)) add("debt_paid", amount);
     else if (/\b(dividend|interest|rent received|rental income)\b/.test(lower)) add("investment_income", amount);
     else if (/\b(total (spend|spent|expenses?)|spent in total|kharcha total|month(ly)? spend)\b/.test(lower)) add("expenses", amount);
     else result.spending.push({ category: SPEND_RULES.find(([re]) => re.test(lower))?.[1] ?? "other", amount, note: note || "Spending", date: null });

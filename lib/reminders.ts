@@ -12,7 +12,7 @@ export type ReminderInput = {
   daysSinceLaterUpdate: number | null;     // EPF/PPF/NPS items; null = none
   market: { mood: MarketMood; drawdown: number } | null;
   sent: Set<string>;                    // already sent: `${kind}:${period}`
-  learning?: { streak: number; doneToday: boolean }; // daily lesson streak (lib/dailyStreak.ts)
+  learning?: { streak: number; doneThisWeek: boolean; daysLeft: number; week: string }; // weekly lesson streak (lib/learningStreak.ts)
 };
 
 export type Reminder = { kind: string; period: string; title: string; body: string; url: string };
@@ -49,9 +49,9 @@ export function pickReminder(i: ReminderInput): Reminder | null {
   // 6. Year-end recap.
   if (month === 12 && day >= 28) candidates.push({ kind: "recap", period: String(year), title: `Your ${year} FIRE recap is ready 🎉`, body: "How much you invested, your best month and how far you moved towards freedom.", url: "/recap" });
 
-  // 7. Daily learning streak (lowest priority): only for a streak of 2+ days not yet continued today.
-  if (i.learning && i.learning.streak >= 2 && !i.learning.doneToday) {
-    candidates.push({ kind: "learn-streak", period: `${ym}-${String(day).padStart(2, "0")}`, title: `Keep your ${i.learning.streak}-day streak 🔥`, body: "Today’s 2-minute money lesson is ready. One question, +50 XP.", url: "/journey#lesson" });
+  // 7. Weekly learning streak (lowest priority): from Saturday, once a week, for a streak of 1+ weeks not yet continued this week.
+  if (i.learning && i.learning.streak >= 1 && !i.learning.doneThisWeek && i.learning.daysLeft <= 2) {
+    candidates.push({ kind: "learn-streak", period: i.learning.week, title: `Keep your ${i.learning.streak}-week streak 🔥`, body: "This week’s 2-minute money lesson is waiting. One question, +50 XP.", url: "/journey#lesson" });
   }
 
   return candidates.find(c => !i.sent.has(`${c.kind}:${c.period}`)) ?? null;

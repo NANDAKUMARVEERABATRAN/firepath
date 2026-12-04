@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { coastFireNumber, getCurrentLevel, getFreedomMetrics, getFreedomPath, getRank, getXp, RANKS, yearsToTarget } from "../lib/freedomPath.ts";
 import { analyzeGoal, monthsBetween } from "../lib/goals.ts";
-import { getLessonOfDay, lessons } from "../lib/wisdom.ts";
+import { getLessonOfWeek, lessons } from "../lib/wisdom.ts";
 
 const profile = (overrides = {}) => ({
   age: 30, monthly_income: 100_000, monthly_expenses: 50_000, assets: 1_000_000, investableAssets: 600_000,
@@ -74,9 +74,9 @@ test("daily lessons are valid and skip completed ones", () => {
   assert.equal(ids.size, lessons.length);
   for (const lesson of lessons) assert.ok(lesson.answer >= 0 && lesson.answer < lesson.options.length, lesson.id);
   const day = new Date(2026, 10, 25);
-  const first = getLessonOfDay(day);
-  assert.notEqual(getLessonOfDay(day, [first.id]).id, first.id);
-  assert.ok(getLessonOfDay(day, lessons.map(lesson => lesson.id)));
+  const first = getLessonOfWeek(day);
+  assert.notEqual(getLessonOfWeek(day, [first.id]).id, first.id);
+  assert.ok(getLessonOfWeek(day, lessons.map(lesson => lesson.id)));
 });
 
 import { getFreedomPath as pathFor } from "../lib/freedomPath.ts";

@@ -1,5 +1,7 @@
 "use client";
 
+
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -11,7 +13,7 @@ const rows: [string, boolean, boolean][] = [
   ["FIRE calculator & your freedom number", true, true],
   ["Invite friends: they get 30 days of Pro, you earn points", true, true],
   ["Your freedom date & 11-level Freedom Path, XP, ranks & badges", false, true],
-  ["FIRE score & daily book lessons", false, true],
+  ["FIRE score & weekly book lessons", false, true],
   ["This month: income, spending, budget & check-up", false, true],
   ["Portfolio & net worth tracking", false, true],
   ["Unlimited goals with monthly SIP targets", false, true],
@@ -41,7 +43,7 @@ export default function PricingPage() {
   }, []);
 
   return <><Header /><main className="container pro-page">
-    {hasPro(status) && <p className="profile-status pricing-current">👑 You’re on Pro {status.state === "trial" ? `(free trial — ${status.daysLeft} days left)` : ""}. <a href="/journey">Go to Home →</a></p>}
+    {hasPro(status) && <p className="profile-status pricing-current">👑 You’re on Pro {status.state === "trial" ? `(free trial — ${status.daysLeft} days left)` : ""}. <Link href="/journey">Go to Home →</Link></p>}
     <Paywall status={status} signedIn={signedIn} onStarted={() => { window.location.href = "/journey"; }} />
     <section className="compare">
       <h2>Free vs Pro</h2>

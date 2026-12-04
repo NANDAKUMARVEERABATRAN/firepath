@@ -1,5 +1,7 @@
 "use client";
 
+
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { REFERRAL_KEY } from "@/lib/subscription";
 import { FAMILY_FIRE_ENABLED, FAMILY_JOIN_KEY } from "@/lib/household";
@@ -49,22 +51,22 @@ export default function Header() {
     <>
       <header className="site-header">
         <div className="container nav-wrap">
-          <a href={isLanding ? "/" : "/journey"} className="brand" aria-label="FIREpath home">
+          <Link href={isLanding ? "/" : "/journey"} className="brand" aria-label="FIREpath home">
             <span className="brand-mark"><TrendingUp size={19} strokeWidth={2.5} /></span>
             <span>FIRE<span className="brand-accent">path</span></span>
-          </a>
+          </Link>
           <nav className={open ? "nav-links nav-open" : "nav-links"} aria-label="Main">
-            {!open && HUBS.map(h => <a key={h.id} href={h.href} className={hub?.id === h.id ? "active" : undefined}>{h.label}</a>)}
+            {!open && HUBS.map(h => <Link key={h.id} href={h.href} className={hub?.id === h.id ? "active" : undefined}>{h.label}</Link>)}
             {open && <div className="nav-groups">{HUBS.map(h => <div key={h.id} className="nav-group">
               <strong>{h.label} <small>{HUB_HINTS[h.id]}</small></strong>
-              <div>{h.pages.map(p => <a key={p.href} href={p.href} className={pathname === p.href ? "active" : undefined} onClick={() => setOpen(false)}>{p.label}</a>)}</div>
+              <div>{h.pages.map(p => <Link key={p.href} href={p.href} className={pathname === p.href ? "active" : undefined} onClick={() => setOpen(false)}>{p.label}</Link>)}</div>
             </div>)}</div>}
           </nav>
           <div className="nav-actions">
             {ENABLED_COUNTRIES.length > 1 && <div className="country-switch" role="group" aria-label="Country">
               {ENABLED_COUNTRIES.map(code => <button key={code} type="button" aria-pressed={country.code === code} className={country.code === code ? "on" : ""} onClick={() => setCountry(code)} title={`${COUNTRIES[code].name} · ${COUNTRIES[code].currency}`}><b>{COUNTRIES[code].code === "IN" ? "₹" : "AED"}</b><span>{COUNTRIES[code].name}</span></button>)}
             </div>}
-            <a href="/month" className="nav-log"><Plus size={15} /> Log month</a>
+            <Link href="/month" className="nav-log"><Plus size={15} /> Log month</Link>
             <AuthButton />
           </div>
           <button className="menu-toggle" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -73,13 +75,13 @@ export default function Header() {
         </div>
       </header>
       {hub && <nav className="hub-tabs" aria-label={`${hub.label} pages`}><div className="container">
-        {hub.pages.map(p => <a key={p.href} href={p.href} className={pathname === p.href ? "active" : undefined} aria-current={pathname === p.href ? "page" : undefined}>{p.label}</a>)}
+        {hub.pages.map(p => <Link key={p.href} href={p.href} className={pathname === p.href ? "active" : undefined} aria-current={pathname === p.href ? "page" : undefined}>{p.label}</Link>)}
       </div></nav>}
       {!isLanding && (
         <nav className="tab-bar" aria-label="App">
-          {HUBS.slice(0, 2).map(h => <a key={h.id} href={h.href} className={hub?.id === h.id ? "active" : undefined}><h.icon size={20} /><span>{h.label}</span></a>)}
-          <a href="/month" className="tab-log" aria-label="Log this month"><span className="tab-log-btn"><Plus size={24} /></span><span>Log</span></a>
-          {HUBS.slice(2).map(h => <a key={h.id} href={h.href} className={hub?.id === h.id ? "active" : undefined}><h.icon size={20} /><span>{h.label}</span></a>)}
+          {HUBS.slice(0, 2).map(h => <Link key={h.id} href={h.href} className={hub?.id === h.id ? "active" : undefined}><h.icon size={20} /><span>{h.label}</span></Link>)}
+          <Link href="/month" className="tab-log" aria-label="Log this month"><span className="tab-log-btn"><Plus size={24} /></span><span>Log</span></Link>
+          {HUBS.slice(2).map(h => <Link key={h.id} href={h.href} className={hub?.id === h.id ? "active" : undefined}><h.icon size={20} /><span>{h.label}</span></Link>)}
         </nav>
       )}
     </>
