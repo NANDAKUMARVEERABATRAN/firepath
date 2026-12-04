@@ -17,20 +17,20 @@ import { useCountry } from "@/lib/useCountry";
  * under the header, so every page is at most two taps away.
  */
 const HUBS = [
-  { id: "home", label: "Home", icon: Flame, href: "/journey", pages: [
-    { href: "/journey", label: "Overview" }, { href: "/dashboard", label: "FIRE score" }, { href: "/report", label: "Monthly report" }, { href: "/recap", label: "Year recap" }, { href: "/learn", label: "Learn" },
+  { id: "home", label: "Home", short: "Home", icon: Flame, href: "/journey", pages: [
+    { href: "/journey", label: "Overview" }, { href: "/plan", label: "My FIRE plan" }, { href: "/dashboard", label: "FIRE score" }, { href: "/report", label: "Monthly report" }, { href: "/recap", label: "Year recap" }, { href: "/learn", label: "Learn" },
   ] },
-  { id: "money", label: "Money", icon: PiggyBank, href: "/month", pages: [
+  { id: "money", label: "Every month", short: "Monthly", icon: PiggyBank, href: "/month", pages: [
     { href: "/month", label: "This month" }, { href: "/trends", label: "Trends" }, { href: "/save-more", label: "Save more" }, { href: "/tax", label: "Tax planner" },
   ] },
-  { id: "wealth", label: "Wealth", icon: Wallet, href: "/accounts", pages: [
-    { href: "/accounts", label: "Portfolio" }, { href: "/debt", label: "Debt-free plan" }, { href: "/goals", label: "Goals" }, { href: "/plan", label: "FIRE plan" },
+  { id: "wealth", label: "Own & owe", short: "Net worth", icon: Wallet, href: "/accounts", pages: [
+    { href: "/accounts", label: "Portfolio" }, { href: "/debt", label: "Loans & debt plan" }, { href: "/goals", label: "Goals" },
   ] },
-  { id: "me", label: "Me", icon: UserRound, href: "/profile", pages: [
+  { id: "me", label: "Me", short: "Me", icon: UserRound, href: "/profile", pages: [
     { href: "/profile", label: "Profile" }, ...(FAMILY_FIRE_ENABLED ? [{ href: "/family", label: "Family FIRE" }] : []), { href: "/invite", label: "Invite friends" }, { href: "/feedback", label: "Ideas & rewards" }, { href: "/account", label: "Subscription" }, { href: "/pricing", label: "Pro plan" },
   ] },
 ];
-const HUB_HINTS: Record<string, string> = { home: "Your progress, score and lessons", money: "This month, trends and saving", wealth: "What you own, your loans, goals and FIRE plan", me: "Profile, rewards and subscription" };
+const HUB_HINTS: Record<string, string> = { home: "Your progress, FIRE plan, score and lessons", money: "Log the month, see trends, save more", wealth: "What you own, what you owe, and your goals", me: "Profile, rewards and subscription" };
 
 export default function Header() {
   const [open, setOpen] = useState(false);
@@ -83,9 +83,9 @@ export default function Header() {
       {voice && <VoiceSheet onClose={() => setVoice(false)} />}
       {!isLanding && (
         <nav className="tab-bar" aria-label="App">
-          {HUBS.slice(0, 2).map(h => <Link key={h.id} href={h.href} className={hub?.id === h.id ? "active" : undefined}><h.icon size={20} /><span>{h.label}</span></Link>)}
+          {HUBS.slice(0, 2).map(h => <Link key={h.id} href={h.href} className={hub?.id === h.id ? "active" : undefined}><h.icon size={20} /><span>{h.short}</span></Link>)}
           <button type="button" className="tab-log" aria-label="Say it: log money by voice" onClick={() => setVoice(true)}><span className="tab-log-btn"><Mic size={24} /></span><span>Say it</span></button>
-          {HUBS.slice(2).map(h => <Link key={h.id} href={h.href} className={hub?.id === h.id ? "active" : undefined}><h.icon size={20} /><span>{h.label}</span></Link>)}
+          {HUBS.slice(2).map(h => <Link key={h.id} href={h.href} className={hub?.id === h.id ? "active" : undefined}><h.icon size={20} /><span>{h.short}</span></Link>)}
         </nav>
       )}
     </>

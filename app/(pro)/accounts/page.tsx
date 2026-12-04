@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Landmark, Pencil, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import Header from "@/components/layout/Header";
+import ConnectedTo from "@/components/layout/ConnectedTo";
 import Footer from "@/components/layout/Footer";
 import ImportHoldings from "@/components/portfolio/ImportHoldings";
 import VoiceEntry from "@/components/forms/VoiceEntry";
@@ -237,6 +238,7 @@ export default function AccountsPage() {
 
   return <><Header /><main className="accounts-page container">
     <div className="profile-heading"><p className="eyebrow"><Landmark size={14} /> YOUR BALANCE SHEET</p><h1>Assets and loans.</h1><p>Track each item to make your net worth and debt score more useful. Enter amounts in {currency}.</p></div>
+    <ConnectedTo page="accounts" />
     {!loading && !signedIn ? <section className="profile-card"><p>Sign in to manage your financial records.</p><Link href="/" className="button button-primary">Return home to sign in</Link></section> : loading ? <p className="profile-status">Loading financial records…</p> : <>
       <NetWorthEquation assets={effectiveAssets} loans={effectiveLiabilities} homeLoan={liabilityCount ? breakdown.homeLoan : 0} money={money} />
       <section className="account-totals portfolio-totals nw-parts"><div className="fire-total"><span>🔥 FIRE portfolio</span><small>Counts toward financial freedom</small><strong>{money(effectiveFire)}</strong></div><div><span>🎯 Set aside for goals</span><small>House, kids, trips — not FIRE</small><strong>{money(breakdown.goalMoney)}</strong></div></section>

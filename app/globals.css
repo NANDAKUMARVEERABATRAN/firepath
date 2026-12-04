@@ -1155,3 +1155,17 @@ body.sheet-open{overflow:hidden}
 .close-applied{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--green-dark);margin:10px 0 14px}
 .close-applied a{font-weight:700;text-decoration:underline}
 @media (max-width:480px){.close-row{flex-wrap:wrap}.close-amt input{width:100%}.close-amt{width:100%}}
+
+/* How this page connects: where its numbers come from and what it feeds */
+.connected{background:#fff;border-radius:16px;padding:12px 14px;margin:0 0 18px;box-shadow:0 1px 2px #142b450a,0 6px 22px #142b450c}
+.cn-head{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:12px;font-weight:700;color:var(--muted)}
+.cn-grid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.6fr);gap:10px;align-items:start}
+.cn-arrow{color:var(--green);margin-top:22px}
+.cn-title{display:block;font-size:11px;font-weight:700;color:#8896a3;margin-bottom:6px}
+.cn-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cn-chip{display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-radius:10px;background:#f3f7fa;border:1px solid transparent;max-width:100%;transition:.15s}
+a.cn-chip:hover{border-color:var(--green);background:#eef8f3}
+.cn-chip strong{font-size:13px;color:var(--navy)}a.cn-chip strong::after{content:" →";color:var(--green)}
+.cn-chip small{font-size:11.5px;color:#647487;line-height:1.35}
+.cn-chip.static{background:#fff7e6}
+@media (max-width:640px){.cn-grid{grid-template-columns:1fr}.cn-arrow{transform:rotate(90deg);margin:0 auto}}

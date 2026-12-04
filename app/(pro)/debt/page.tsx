@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Landmark, Plus, Trash2 } from "lucide-react";
 import Header from "@/components/layout/Header";
+import ConnectedTo from "@/components/layout/ConnectedTo";
 import Footer from "@/components/layout/Footer";
 import Celebration from "@/components/game/Celebration";
 import VoiceEntry from "@/components/forms/VoiceEntry";
@@ -147,6 +148,7 @@ export default function DebtPage() {
   return <><Header /><main className="debt-page container">
     {celebrate && <Celebration title={celebrate.title} detail={celebrate.detail} onClose={() => setCelebrate(null)} />}
     <div className="profile-heading"><p className="eyebrow"><Landmark size={14} /> DEBT-FREE PLAN</p><h1>Close your loans, then let the EMIs build your freedom.</h1><p>Debt is the biggest thing that keeps people from financial independence. List every loan and card, choose how much extra you can pay, and see your debt-free date and what it does to your FIRE date.</p></div>
+    <ConnectedTo page="debt" />
 
     {loading ? <p className="profile-status">Loading your loans…</p> : !state ? <section className="profile-card"><p>{message || "Sign in to plan your way out of debt."}</p></section> : <>
       {message && <p className="profile-status" role="status">{message}</p>}

@@ -4,6 +4,7 @@ import { FormEvent, InputHTMLAttributes, useEffect, useMemo, useState } from "re
 import Link from "next/link";
 import { CheckCircle2, Plus, Target, Trash2 } from "lucide-react";
 import Header from "@/components/layout/Header";
+import ConnectedTo from "@/components/layout/ConnectedTo";
 import Footer from "@/components/layout/Footer";
 import Celebration from "@/components/game/Celebration";
 import { ProLock, usePro } from "@/components/pro/ProContext";
@@ -214,6 +215,7 @@ export default function GoalsPage() {
   return <><Header /><main className="goals-page container">
     {celebrate && <Celebration title={celebrate.title} detail={celebrate.detail} onClose={() => setCelebrate(null)} />}
     <div className="profile-heading"><p className="eyebrow"><Target size={14} /> YOUR GOALS</p><h1>Freedom first. Dreams along the way.</h1><p>Financial freedom is your main goal. Your house, your kids and your trips are side goals — each with its own money, so nothing is counted twice.</p></div>
+    <ConnectedTo page="goals" />
     {loading ? <p className="profile-status">Loading your goals…</p> : !userId ? <section className="profile-card"><p>Sign in with Google to track your goals.</p><Link href="/#fire-calculator" className="button button-primary">Return home to sign in</Link></section> : <>
       {warnings.map(warning => <p key={warning} className="account-source-note">{warning}</p>)}
       {message && <p className="profile-status goals-status" role="status">{message}</p>}

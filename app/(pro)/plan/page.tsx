@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Target } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import Header from "@/components/layout/Header";
+import ConnectedTo from "@/components/layout/ConnectedTo";
 import Footer from "@/components/layout/Footer";
 import { countryFromCurrency, formatCountryMoney, shortCountryMoney } from "@/lib/country";
 import { inFutureMoney, inTodayMoney } from "@/lib/inflation";
@@ -169,6 +170,7 @@ export default function PlanPage() {
 
   return <><Header /><main className="plan-page container">
     <div className="profile-heading"><p className="eyebrow"><Target size={14} /> YOUR FIRE PLAN</p><h1>Explore your path to freedom.</h1><p>Start with your profile, adjust the assumptions, and compare an illustrative projection with your target.</p></div>
+    <ConnectedTo page="plan" />
     {!loading && !signedIn ? <section className="profile-card"><p>Sign in to build and save your FIRE plan.</p><Link href="/" className="button button-primary">Return home to sign in</Link></section> : loading ? <p className="profile-status">Loading your plan…</p> : <>
       <form className="plan-form" onSubmit={save}>
         <section className="profile-card plan-inputs"><h2>Your starting point</h2>

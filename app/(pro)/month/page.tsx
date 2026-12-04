@@ -6,6 +6,7 @@ import { readApplied, type AppliedMark, type CloseMonth } from "@/lib/monthClose
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight, Trash2, Upload } from "lucide-react";
 import Header from "@/components/layout/Header";
+import ConnectedTo from "@/components/layout/ConnectedTo";
 import Footer from "@/components/layout/Footer";
 import Celebration from "@/components/game/Celebration";
 import { checkMonth, ruleById, type MonthFacts } from "@/lib/moneyRule";
@@ -298,6 +299,7 @@ export default function ThisMonthPage() {
         <button type="button" onClick={() => setMonth(m => monthOf(1, m))} disabled={isCurrent} aria-label="Next month"><ChevronRight size={18} /></button>
       </div>
     </div>
+    <ConnectedTo page="month" />
 
     {loading ? <p className="profile-status">Loading {monthName}…</p> : !userId ? <section className="profile-card"><p>Sign in to log your month.</p><Link href="/" className="button button-primary">Return home to sign in</Link></section> : <>
       {isCurrent && <QuickLog compact onSaved={() => void loadEntries(userId, month)} onCheckinFields={fields => setForm(f => applyFields(f, fields as Record<string, number>))} onSpends={mode === "total" ? sum => setForm(f => ({ ...f, spentTotal: String(n(f.spentTotal) + sum) })) : undefined} />}
