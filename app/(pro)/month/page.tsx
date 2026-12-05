@@ -335,11 +335,31 @@ function ThisMonthContent() {
         </div>
       </section>
 
+      <section className="tm-card tm-first">
+        <h2>💳 First: EMIs &amp; investing</h2>
+        <p className="tm-help">Pay yourself first. Loan EMIs and your investing leave the bank before you spend; what’s left is your spending money.</p>
+        <div className="tm-grid">
+          <Amount label="Loan EMIs" hint="Home, car, personal, gold, education loans. Not your credit-card bill: card purchases go in spending below" value={form.emis} onChange={set("emis")} symbol={country.symbol} />
+          <Amount label="Invested from your bank" hint="SIPs, stocks, PPF, extra NPS. Not salary EPF/NPS" value={form.invested} onChange={set("invested")} symbol={country.symbol} />
+          <Amount label="Bonus or extra money invested (one-off)" hint="Bonus, incentive, RSU sale or gift you invested this month. Keep it out of take-home above" value={form.extraInvested} onChange={set("extraInvested")} symbol={country.symbol} />
+        </div>
+      </section>
+
       <section className="tm-card">
-        <div className="tm-card-head"><h2>🛒 Spending</h2>
+        <div className="tm-card-head"><h2>🛒 Then: spend what’s left</h2>
           <div className="tr-range tm-mode" role="group" aria-label="How to log spending">{([["total", "Just a total"], ["category", "By category (budget)"]] as const).map(([id, label]) => <button key={id} type="button" className={mode === id ? "on" : ""} aria-pressed={mode === id} onClick={() => void chooseMode(id)}>{label}</button>)}</div>
         </div>
-        <p className="tm-help">Everything you spent except investing and loan EMIs (those come next).</p>
+        <p className="tm-help">Everything you spent except investing and loan EMIs (those are above).</p>
+        {n(form.takeHome) > 0 && (() => {
+          const left = n(form.takeHome) - n(form.emis) - n(form.invested);
+          if (left <= 0) return <p className="import-warning">EMIs and investing already use all of the {money(n(form.takeHome))} that reached your bank. Check the numbers above, or plan spending from savings on purpose.</p>;
+          const over = spent > left;
+          return <div className={`tm-left${over ? " over" : ""}`}>
+            <p className="tm-left-flow"><span>{money(n(form.takeHome))} in</span><span>− {money(n(form.emis))} EMIs</span><span>− {money(n(form.invested))} investing</span><b>= {money(left)} to spend</b></p>
+            <i className="tm-left-bar"><b style={{ width: `${Math.min(100, (spent / left) * 100)}%` }} /></i>
+            <small>{over ? `${money(spent - left)} over: this is coming out of savings, not from what was left.` : `Spent ${money(spent)}${isCurrent ? " so far" : ""} · ${money(left - spent)} left`}</small>
+          </div>;
+        })()}
         {mode === "total" ? <>
           <div className="tm-grid one"><Amount label="Total spent this month" value={form.spentTotal} onChange={set("spentTotal")} symbol={country.symbol} /></div>
           {!n(form.spentTotal) && usualSpent > 0 && <button type="button" className="tm-same" onClick={() => set("spentTotal")(String(Math.round(usualSpent)))}>↺ About the same as usual? Use {money(usualSpent)}, then adjust</button>}
@@ -404,15 +424,6 @@ function ThisMonthContent() {
             {importRows.length > 0 && <button type="button" className="button button-primary" onClick={() => void importCsv()}>Import {importRows.length} rows</button>}
           </details>
         </>}
-      </section>
-
-      <section className="tm-card">
-        <h2>📈 Investing &amp; EMIs</h2>
-        <div className="tm-grid">
-          <Amount label="Invested from your bank" hint="SIPs, stocks, PPF, extra NPS. Not salary EPF/NPS" value={form.invested} onChange={set("invested")} symbol={country.symbol} />
-          <Amount label="Bonus or extra money invested (one-off)" hint="Bonus, incentive, RSU sale or gift you invested this month. Keep it out of take-home above" value={form.extraInvested} onChange={set("extraInvested")} symbol={country.symbol} />
-          <Amount label="Loan EMIs" hint="Home, car, personal, gold, education loans. Not your credit-card bill: what you bought on the card is already in spending above" value={form.emis} onChange={set("emis")} symbol={country.symbol} />
-        </div>
       </section>
 
       {mode === "category" && categoryTotal > 0 && (() => {

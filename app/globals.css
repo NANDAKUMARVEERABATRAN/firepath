@@ -1200,3 +1200,13 @@ details.connected .cn-grid{padding:12px 14px}
 .cn-line{display:block}.cn-line svg{display:inline-block;margin:0 3px}.bal-rank{display:block!important;overflow:hidden;text-overflow:ellipsis}
 .debt-fields>label{min-width:0}.debt-fields input{width:100%}
 .nw-result.neg strong{color:var(--navy)}
+/* This month: pay yourself first (EMIs → investing → spend what's left) */
+.tm-first{border:1px solid #cde9db;background:linear-gradient(180deg,#f3faf7,#fff 60%)}
+.tm-left{margin:10px 0 14px;padding:12px 14px;border-radius:14px;background:#f3faf7;border:1px solid #cde9db}
+.tm-left.over{background:#fff6f0;border-color:#f6c9a8}
+.tm-left-flow{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px;font-size:13px;color:#526273}
+.tm-left-flow b{color:var(--navy);font-size:15px}
+.tm-left-bar{display:block;height:8px;border-radius:99px;background:#e3ece9;overflow:hidden}
+.tm-left-bar b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#159b72,#2fc08f)}
+.tm-left.over .tm-left-bar b{background:#e07a3b}
+.tm-left small{display:block;margin-top:6px;font-size:12px;color:#526273}
