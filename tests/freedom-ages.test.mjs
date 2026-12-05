@@ -41,3 +41,11 @@ test("no locked funds: need equals the FIRE number at every age", () => {
 });
 
 test("real rate", () => { assert.ok(Math.abs(realRate(11, 6) - 0.04717) < 0.0001); });
+
+test("missing numbers never produce NaN (profile without EPF/NPS or with blanks)", () => {
+  const rows = freedomAges({ ...base, accessible: NaN, monthlyInvesting: undefined,
+    locked: [{ value: NaN, monthly: NaN, availableFromAge: 58 }, { value: 0, monthly: undefined, availableFromAge: NaN }, { value: 200000, monthly: 0, availableFromAge: NaN }] });
+  rows.forEach(r => { for (const k of ["needAccessible", "projected", "lockedThen", "extraMonthly", "fireNumber"]) assert.ok(Number.isFinite(r[k]), `${k} at ${r.age}`); });
+  // The fund with an unknown access age is assumed to open at 60.
+  assert.equal(rows.find(r => r.age === 40).bridgeYears, 20);
+});

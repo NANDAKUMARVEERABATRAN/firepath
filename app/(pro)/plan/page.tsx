@@ -91,7 +91,7 @@ export default function PlanPage() {
           setCurrency(profile.currency);
           setInvestmentIncomeTreatment(planResult.data?.investment_income_treatment ?? "reinvested");
           const lots = assetsList.length
-            ? laterList.map(row => ({ value: Number(row.current_value), availableFromAge: row.available_from_age === null ? null : Number(row.available_from_age) }))
+            ? laterList.map(row => ({ value: Number(row.current_value), availableFromAge: row.available_from_age == null ? null : Number(row.available_from_age) }))
             : Number(profile.later_retirement_assets ?? 0) > 0 ? [{ value: Number(profile.later_retirement_assets), availableFromAge: null }] : [];
           const laterTotals = sumLaterAssets(lots);
           setLaterLots(lots);

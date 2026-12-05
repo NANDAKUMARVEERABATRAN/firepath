@@ -51,7 +51,18 @@ export function stageOf(age: number): FreedomAgeRow["stage"] {
   return age >= 60 ? "retirement" : age >= 50 ? "early-retirement" : "early";
 }
 
-export function freedomAges(input: FreedomAgeInput): FreedomAgeRow[] {
+const finite = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
+
+export function freedomAges(raw: FreedomAgeInput): FreedomAgeRow[] {
+  // Missing or invalid numbers (e.g. a profile without EPF/NPS) count as 0 instead of turning every row into NaN.
+  const input: FreedomAgeInput = {
+    ...raw,
+    age: finite(raw.age, 30), monthlySpending: finite(raw.monthlySpending), withdrawalRate: finite(raw.withdrawalRate),
+    returnPercent: finite(raw.returnPercent), inflationPercent: finite(raw.inflationPercent),
+    accessible: Math.max(0, finite(raw.accessible)), monthlyInvesting: Math.max(0, finite(raw.monthlyInvesting)),
+    locked: raw.locked.map(f => ({ value: Math.max(0, finite(f.value)), monthly: Math.max(0, finite(f.monthly)), availableFromAge: typeof f.availableFromAge === "number" && Number.isFinite(f.availableFromAge) ? f.availableFromAge : null }))
+      .filter(f => f.value > 0 || f.monthly > 0),
+  };
   const g = realRate(input.returnPercent, input.inflationPercent);
   const yearly = Math.max(0, input.monthlySpending) * 12;
   const fireNumber = input.withdrawalRate > 0 ? yearly / (input.withdrawalRate / 100) : 0;
