@@ -20,6 +20,7 @@ import { parseBudgetCsv, transactionFingerprint, type ParsedBudgetRow } from "@/
 import { spendingCheckup } from "@/lib/spendingCheckup";
 import { categorySums, MONTH_CATEGORIES, MONTH_TOTAL_NOTE, monthSummary, planCategoryWrites, spendingTotal, type Entry, type MonthCategory } from "@/lib/monthLog";
 import PrincipleTag from "@/components/learn/PrincipleTag";
+import { principleCheck } from "@/lib/principleCheck";
 
 type Form = { takeHome: string; salaryPf: string; salaryPension: string; investmentIncome: string; spentTotal: string; invested: string; extraInvested: string; emis: string; note: string };
 const emptyForm: Form = { takeHome: "", salaryPf: "0", salaryPension: "0", investmentIncome: "0", spentTotal: "", invested: "", extraInvested: "", emis: "", note: "" };
@@ -536,6 +537,21 @@ function ThisMonthContent() {
             <div className="tm-split-legend"><span><i className="needs" />Needs + EMIs <b>{Math.round(split.needsPct)}%</b></span><span><i className="wants" />Wants <b>{Math.round(split.wantsPct)}%</b></span><span><i className="savings" />Saved <b>{Math.round(split.savingsPct)}%</b></span></div>
             <p>{split.verdict} <small>Guide: 50% needs · 30% wants · 20%+ saved.</small></p>
           </div>;
+        })()}
+        {n(form.takeHome) > 0 && (() => {
+          // Principle check: this month's numbers against four book principles (each links to Learn).
+          const pc = principleCheck({ moneyIn: n(form.takeHome) + n(form.extraInvested), fromSalary: summary.fromSalary, emis: n(form.emis), invested: n(form.invested) + n(form.extraInvested), spent,
+            limits: mode === "category" ? limits as Record<string, number> : {}, spentBy: Object.fromEntries(MONTH_CATEGORIES.map(c => [c.id, shown(c.id)])), labels: Object.fromEntries(MONTH_CATEGORIES.map(c => [c.id, c.label])) }, money);
+          const icon = { pass: "✅", partial: "🟡", miss: "❌", na: "➖" } as const;
+          return <section className="tm-pcheck" aria-label="Principle check">
+            <div className="tm-pcheck-head"><h3>📚 Principle check{isCurrent ? " so far" : ""}</h3><b>{pc.followed} of {pc.counted} followed</b></div>
+            <ul>{pc.checks.map(c => <li key={c.principleId} className={c.status}>
+              <span className="tm-pcheck-icon" aria-hidden="true">{icon[c.status]}</span>
+              <div><strong>{c.title}</strong><small>{c.detail}</small></div>
+              <Link href={`/learn#${c.principleId}`} className="text-link">Why</Link>
+            </li>)}</ul>
+            <p className="tm-pcheck-note">Ideas from well-known money books, in our own words. FIREpath isn’t affiliated with the authors.</p>
+          </section>;
         })()}
         <label className="tm-field"><span>A note to future you (optional)</span><textarea rows={2} maxLength={500} value={form.note} placeholder="e.g. Diwali shopping, bonus month, new SIP started" onChange={e => set("note")(e.target.value)} /></label>
         <button type="button" className="button button-primary tm-save" disabled={saving || n(form.takeHome) <= 0} onClick={() => void saveMonth()}>{saving ? "Saving…" : logged ? `Update ${monthName.split(" ")[0]}` : `Save ${monthName.split(" ")[0]} (+60 XP)`}</button>

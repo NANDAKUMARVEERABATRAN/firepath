@@ -27,6 +27,7 @@ import QuickActions from "@/components/home/QuickActions";
 import FreedomPathStrip from "@/components/home/FreedomPathStrip";
 import LifePrioritiesPrompt from "@/components/home/LifePrioritiesPrompt";
 import MonthPulseCard from "@/components/home/MonthPulseCard";
+import { fireChecklist } from "@/lib/fireChecklist";
 import PrincipleFocus from "@/components/home/PrincipleFocus";
 import { createClient } from "@/lib/supabase/client";
 import { xpInputFor, shareFromState } from "@/lib/gameSummary";
@@ -299,13 +300,22 @@ export default function JourneyPage() {
   const portfolioUpdated = Boolean(state?.accounts.some(a => a.kind === "asset" && (a.updated_at ?? "") >= thisMonth));
   const streakAtRisk = Boolean(game && game.streak > 0 && !loggedThisMonth && new Date().getDate() >= 22); // only when the month is nearly over
   const lessonThisWeek = learningStreak.doneThisWeek;
-  const checklist = [
-    { label: `Log ${monthName}’s money`, href: "/month", done: loggedThisMonth, reward: "+60 XP · keeps your streak" },
-    { label: "This week’s book lesson", href: "#lesson", done: lessonThisWeek, reward: "+50 XP · 2 minutes" },
-    { label: "Update your portfolio balances", href: "/accounts", done: portfolioUpdated, reward: "Keeps net worth & FIRE progress true" },
-    ...(game && game.rate !== null && game.rate < 20 ? [{ label: "Hunt one spending leak", href: "/save-more", done: Boolean(state?.cutPlan), reward: "+40 XP per leak" }] : [{ label: "Set or fund a goal", href: "/goals", done: Boolean(state?.goals.length), reward: "+50 XP" }]),
-    { label: game?.current ? `Quest: ${game.current.title}` : "Review your plan", href: game?.current?.href ?? "/plan", done: !game?.current, reward: "+250 XP" },
-  ];
+  // The monthly FIRE checklist: the plan's steps in the order money moves, ticked from real numbers.
+  const checklist = (() => {
+    if (!game || !state) return [];
+    const prevStart = (() => { const d = new Date(now.getFullYear(), now.getMonth() - 1, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`; })();
+    const prev = state.checkins.find(c => c.month_start === prevStart && !c.auto_filled) ?? null;
+    const row = state.checkins.find(c => c.month_start === thisMonth) ?? null;
+    return fireChecklist({
+      monthName, lastMonthName: prev ? new Date(`${prevStart}T12:00:00`).toLocaleDateString("en-IN", { month: "long" }) : null,
+      checkin: row, loanEmis: state.accounts.filter(a => a.kind === "liability").reduce((sum, a) => sum + (a.monthly_payment || 0), 0),
+      plannedInvesting: (game.profile.monthly_investment ?? 0) + (game.profile.monthly_salary_savings ?? 0),
+      goalsMonthly: state.goals.filter(g => !g.completed_at).reduce((sum, g) => sum + (g.monthly_contribution || 0), 0),
+      emergencyMonths: game.score.emergencyMonths, monthlySpending: targetExpenses(game.profile),
+      lastMonthClosed: prev ? !needsClose({ ...prev, portfolio_applied: prev.portfolio_applied ?? localApplied(state.userId, prev.month_start) }) : true,
+      lessonThisWeek, dayOfMonth: now.getDate(),
+    }, money);
+  })();
 
   return <><Header /><main className="journey-page container">
     {celebrate && <Celebration title={celebrate.title} detail={celebrate.detail} onClose={() => setCelebrate(null)} />}
@@ -344,6 +354,10 @@ export default function JourneyPage() {
         return <MonthPulseCard row={shown} monthName={shownName} autoFilled={shown?.auto_filled} logMonthName={last ? monthName : undefined} money={money} />;
       })()}
       {applied && <PrincipleFocus applied={applied} onSeeAll={() => { setTab("rewards"); window.history.replaceState(null, "", "#rewards"); window.setTimeout(() => document.querySelector(".principles-card")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }} />}
+      <section className="month-checklist home-checklist" id="checklist">
+        <div className="month-checklist-head"><h2>Your monthly FIRE checklist</h2><span>{checklist.filter(item => item.done).length}/{checklist.length} done</span></div>
+        <div className="month-checklist-items">{checklist.map(item => <Link key={item.label} href={item.href} className={item.done ? "done" : ""}><span className="check-dot">{item.done ? <CheckCircle2 size={18} /> : null}</span><div><strong>{item.label}</strong><small>{item.detail}</small><em className="check-why">{item.reward}</em></div></Link>)}</div>
+      </section>
       {userId && <LifePrioritiesPrompt userId={userId} />}
       <FreedomPathStrip path={game.path} current={game.current} onSeeAll={() => { setTab("rewards"); window.history.replaceState(null, "", "#rewards"); window.setTimeout(() => document.querySelector(".path-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }} />
       <QuickActions />
@@ -399,10 +413,6 @@ export default function JourneyPage() {
       {tab === "today" && <div role="tabpanel" id="panel-today" aria-labelledby="tab-today" className="ov-panel">
         <section className="journey-grid">
           <div>
-            <section className="month-checklist">
-              <div className="month-checklist-head"><h2>This month’s missions</h2><span>{checklist.filter(item => item.done).length}/{checklist.length} done</span></div>
-              <div className="month-checklist-items">{checklist.map(item => <Link key={item.label} href={item.href} className={item.done ? "done" : ""}><span className="check-dot">{item.done ? <CheckCircle2 size={18} /> : null}</span><div><strong>{item.label}</strong><small>{item.done ? "Done ✓" : item.reward}</small></div></Link>)}</div>
-            </section>
             {game.current ? <article className="quest-card">
               <p className="eyebrow"><Target size={14} /> YOUR CURRENT QUEST · LEVEL {game.current.level}</p>
               <h2>{game.current.title}</h2>
