@@ -1210,3 +1210,27 @@ details.connected .cn-grid{padding:12px 14px}
 .tm-left-bar b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#159b72,#2fc08f)}
 .tm-left.over .tm-left-bar b{background:#e07a3b}
 .tm-left small{display:block;margin-top:6px;font-size:12px;color:#526273}
+/* Home: Freedom Path upfront */
+.fp-strip{background:#fff;border-radius:20px;padding:14px 16px;margin:0 0 14px;box-shadow:0 1px 2px #142b450a,0 6px 22px #142b450c}
+.fp-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fp-head p{margin:0;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.08em;color:#159b72}
+.fp-head p span{letter-spacing:0;font-weight:700;color:#7a8a99;font-size:12px}
+.fp-head .text-link{display:inline-flex;align-items:center;font-size:13px}
+.fp-dots{list-style:none;margin:12px 0;padding:0;display:flex;align-items:center;gap:0}
+.fp-dots li{flex:1;display:flex;align-items:center;position:relative}
+.fp-dots li:not(:last-child)::after{content:"";flex:1;height:3px;background:#e3ece9;margin:0 2px;border-radius:2px}
+.fp-dots li.done:not(:last-child)::after{background:#159b72}
+.fp-dots li:last-child{flex:0}
+.fp-dots span{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#eef2f4;color:#9aa8b5;font-size:12px;font-weight:800}
+.fp-dots li.done span{background:#159b72;color:#fff}
+.fp-dots li.here span{width:32px;height:32px;background:#e0a100;color:#fff;box-shadow:0 0 0 4px #e0a10033;font-size:14px}
+.fp-current{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,#fff8e6,#f3faf7);border:1px solid #f1dfae;color:inherit}
+.fp-current>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.fp-current small{font-size:11px;font-weight:800;letter-spacing:.06em;color:#a87800}
+.fp-current strong{font-family:Manrope,sans-serif;font-size:16px;color:var(--navy)}
+.fp-current span{font-size:12px;color:#526273}
+.fp-bar{display:block;height:6px;border-radius:99px;background:#ece4cf;overflow:hidden}
+.fp-bar b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#e0a100,#159b72)}
+.fp-current em{font-style:normal;display:inline-flex;align-items:center;font-weight:800;color:#fff;background:#159b72;border-radius:999px;padding:8px 12px;font-size:13px;white-space:nowrap}
+.fp-done{margin:0;font-weight:700;color:var(--navy)}
+.drift-alert .new-month-actions{flex:none;flex-wrap:nowrap}@media(max-width:600px){.drift-alert .new-month-actions{flex-wrap:wrap}}

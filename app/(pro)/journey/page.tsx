@@ -25,6 +25,7 @@ import QuickSetup from "@/components/game/QuickSetup";
 import QuickLog from "@/components/forms/QuickLog";
 import BalanceCard from "@/components/home/BalanceCard";
 import QuickActions from "@/components/home/QuickActions";
+import FreedomPathStrip from "@/components/home/FreedomPathStrip";
 import { createClient } from "@/lib/supabase/client";
 import { xpInputFor, shareFromState } from "@/lib/gameSummary";
 import { FAMILY_FIRE_ENABLED, FAMILY_JOIN_KEY, familyMonths, familyStreak, loadHousehold, publishShare, type Household } from "@/lib/household";
@@ -331,6 +332,7 @@ export default function JourneyPage() {
 
       {/* 1. Balance card + quick actions, like a banking app's home. */}
       <BalanceCard netWorth={game.score.netWorth} firePortfolio={Math.max(0, game.profile.investableAssets ?? game.profile.assets)} fireTarget={game.metrics.fireTarget} fireProgress={game.metrics.fireProgress} fireAge={game.metrics.fireAge} yearsToFire={game.metrics.yearsToFire} streak={game.streak} rankName={game.rank.name} rankNumber={game.rank.rankNumber} xp={game.xp.total} money={money} onRankClick={() => setTab("rewards")} />
+      <FreedomPathStrip path={game.path} current={game.current} onSeeAll={() => { setTab("rewards"); window.history.replaceState(null, "", "#rewards"); window.setTimeout(() => document.querySelector(".path-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }} />
       <QuickActions />
 
       {/* 2. Needs your attention: every reminder in one box, most urgent first. */}
