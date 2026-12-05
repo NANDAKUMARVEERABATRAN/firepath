@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic"; // read env at request time, so a redepl
 const PACKAGE_NAME = "com.firepathapp.app";
 const KNOWN_FINGERPRINTS = [
   "87:5B:CC:7D:AC:B8:6E:C4:EA:4C:C3:7F:10:87:4F:F4:48:20:A8:25:EF:0D:6B:3F:94:85:55:56:C1:C5:82:D2", // Play app signing key
+  "47:9E:2B:2A:C8:6F:85:54:54:80:26:E7:28:BA:AA:33:6D:13:39:5B:3B:12:35:E0:B6:97:FA:DE:45:24:66:27", // Play app signing, post-quantum key (beta)
   "AF:2D:2D:5E:00:12:54:D5:3D:78:7F:72:E2:B2:8D:BD:BA:BF:83:00:CA:1D:F6:EF:1C:42:07:C6:8D:AA:14:6A", // upload key
 ];
 const VALID = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
