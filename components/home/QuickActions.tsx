@@ -13,7 +13,7 @@ const ACTIONS = [
   { href: "/accounts", label: "Portfolio", icon: Landmark, tone: "blue" },
   { href: "/debt", label: "Debt plan", icon: CreditCard, tone: "navy" },
   { href: "/trends", label: "Trends", icon: BarChart3, tone: "blue" },
-  { href: "/learn", label: "Learn", icon: BookOpen, tone: "navy" },
+  { href: "/learn", label: "Principles", icon: BookOpen, tone: "navy" },
 ] as const;
 
 export default function QuickActions() {

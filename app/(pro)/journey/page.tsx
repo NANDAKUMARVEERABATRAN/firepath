@@ -22,11 +22,12 @@ import { getProgressSummary, monthStartOf, saveSnapshot } from "@/lib/progress";
 import ShareMilestone from "@/components/game/ShareMilestone";
 import { getMilestones } from "@/lib/milestones";
 import QuickSetup from "@/components/game/QuickSetup";
-import QuickLog from "@/components/forms/QuickLog";
 import BalanceCard from "@/components/home/BalanceCard";
 import QuickActions from "@/components/home/QuickActions";
 import FreedomPathStrip from "@/components/home/FreedomPathStrip";
 import LifePrioritiesPrompt from "@/components/home/LifePrioritiesPrompt";
+import MonthPulseCard from "@/components/home/MonthPulseCard";
+import PrincipleFocus from "@/components/home/PrincipleFocus";
 import { createClient } from "@/lib/supabase/client";
 import { xpInputFor, shareFromState } from "@/lib/gameSummary";
 import { FAMILY_FIRE_ENABLED, FAMILY_JOIN_KEY, familyMonths, familyStreak, loadHousehold, publishShare, type Household } from "@/lib/household";
@@ -333,6 +334,16 @@ export default function JourneyPage() {
 
       {/* 1. Balance card + quick actions, like a banking app's home. */}
       <BalanceCard netWorth={game.score.netWorth} firePortfolio={Math.max(0, game.profile.investableAssets ?? game.profile.assets)} fireTarget={game.metrics.fireTarget} fireProgress={game.metrics.fireProgress} fireAge={game.metrics.fireAge} yearsToFire={game.metrics.yearsToFire} streak={game.streak} rankName={game.rank.name} rankNumber={game.rank.rankNumber} xp={game.xp.total} money={money} onRankClick={() => setTab("rewards")} />
+      {/* The three pillars, in order: FIRE (above) → this month’s budget → the book principle being practised. */}
+      {(() => {
+        // This month once it's logged; until then last month's budget, with a nudge to log this one.
+        const row = state?.checkins.find(c => c.month_start === thisMonth && c.income > 0) ?? null;
+        const last = row ? null : state?.checkins.find(c => c.month_start < thisMonth && c.income > 0) ?? null;
+        const shown = row ?? last;
+        const shownName = last ? new Date(`${last.month_start}T12:00:00`).toLocaleDateString("en-IN", { month: "long" }) : monthName;
+        return <MonthPulseCard row={shown} monthName={shownName} autoFilled={shown?.auto_filled} logMonthName={last ? monthName : undefined} money={money} />;
+      })()}
+      {applied && <PrincipleFocus applied={applied} onSeeAll={() => { setTab("rewards"); window.history.replaceState(null, "", "#rewards"); window.setTimeout(() => document.querySelector(".principles-card")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }} />}
       {userId && <LifePrioritiesPrompt userId={userId} />}
       <FreedomPathStrip path={game.path} current={game.current} onSeeAll={() => { setTab("rewards"); window.history.replaceState(null, "", "#rewards"); window.setTimeout(() => document.querySelector(".path-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }} />
       <QuickActions />
@@ -386,7 +397,6 @@ export default function JourneyPage() {
       </div>
 
       {tab === "today" && <div role="tabpanel" id="panel-today" aria-labelledby="tab-today" className="ov-panel">
-        <QuickLog compact onSaved={() => { setLoading(true); setReload(value => value + 1); }} />
         <section className="journey-grid">
           <div>
             <section className="month-checklist">
