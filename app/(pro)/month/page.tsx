@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import MonthClose, { localApplied } from "@/components/forms/MonthClose";
 import { readApplied, type AppliedMark, type CloseMonth } from "@/lib/monthClose";
 import Link from "next/link";
@@ -30,8 +31,18 @@ function Amount({ label, hint, value, onChange, symbol }: { label: string; hint?
   return <label className="tm-field"><span>{label}{hint && <small>{hint}</small>}</span><div className="tm-amount"><i>{symbol}</i><input type="number" inputMode="numeric" min={0} step="any" placeholder="0" value={value} onChange={e => onChange(e.target.value)} /></div></label>;
 }
 
+// Links like /month?month=2026-11-01 (Home's reminders) must open that month. Reading window.location while the
+// page first renders isn't enough: on an in-app link the address bar changes only after the render.
 export default function ThisMonthPage() {
-  const [month, setMonth] = useState(() => { if (typeof window === "undefined") return monthOf(); const m = new URLSearchParams(window.location.search).get("month"); return m && /^\d{4}-\d{2}-01$/.test(m) && m <= monthOf() ? m : monthOf(); });
+  return <Suspense fallback={null}><ThisMonthContent /></Suspense>;
+}
+
+const validMonth = (m: string | null) => (m && /^\d{4}-\d{2}-01$/.test(m) && m <= monthOf() ? m : null);
+
+function ThisMonthContent() {
+  const wantedMonth = validMonth(useSearchParams().get("month"));
+  const [month, setMonth] = useState(() => wantedMonth ?? monthOf());
+  useEffect(() => { if (wantedMonth) setMonth(wantedMonth); }, [wantedMonth]); // a new ?month= link while already on this page
   const [autoRow, setAutoRow] = useState<boolean | null>(null); // this month was auto-filled (null = column missing)
   const [userId, setUserId] = useState<string | null>(null);
   const [code, setCode] = useState<CountryCode>("IN");
