@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_VOICE_LANG, VOICE_LANGUAGES, storeVoiceLang, storedVoiceLang, type VoiceLang } from "@/lib/voiceLanguages";
-import { Mic, MicOff, Sparkles } from "lucide-react";
+import { Mic, MicOff, Sparkles, Volume2 } from "lucide-react";
+import { confirmIntent, readBackEnabled, readBackText, setReadBackEnabled, type ReadBackItem } from "@/lib/voiceReadback";
 import Celebration from "@/components/game/Celebration";
 import { ProLock, usePro } from "@/components/pro/ProContext";
 import { createClient } from "@/lib/supabase/client";
@@ -40,6 +41,13 @@ export default function QuickLog({ compact = false, autoListen = false, onSaved,
   useEffect(() => { setLang(storedVoiceLang()); }, []);
   const recognition = useRef<InstanceType<SpeechCtor> | null>(null);
   const heard = useRef(false); // something was said: read it as soon as listening stops (no extra tap)
+  const fromVoice = useRef(false); // this result came from speaking, so read it back
+  const [readBack, setReadBack] = useState(true);
+  useEffect(() => { setReadBack(readBackEnabled()); }, []);
+  // idle → speaking (reading it back) → answer (listening for yes/no) → unclear / no
+  const [confirm, setConfirm] = useState<"idle" | "speaking" | "answer" | "unclear" | "no">("idle");
+  const answerRec = useRef<InstanceType<SpeechCtor> | null>(null);
+  const saveRef = useRef<() => Promise<void>>(async () => {});
   const money = (v: number) => formatCountryMoney(v, code);
   const { pro } = usePro();
 
@@ -61,12 +69,13 @@ export default function QuickLog({ compact = false, autoListen = false, onSaved,
     return { supabase, userId: session.user.id, country };
   }
 
-  useEffect(() => () => recognition.current?.stop(), []);
+  useEffect(() => () => { recognition.current?.stop(); answerRec.current?.stop(); try { window.speechSynthesis?.cancel(); } catch { /* none */ } }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!autoListen || !pro) return; toggleMic(storedVoiceLang()); }, []);
   useEffect(() => {
     if (listening || !heard.current) return;
     heard.current = false;
+    fromVoice.current = true;
     void understand();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listening]);
@@ -103,6 +112,66 @@ export default function QuickLog({ compact = false, autoListen = false, onSaved,
     } catch (e) { setError(e instanceof Error ? e.message : "Couldn’t understand that."); }
     finally { setBusy(false); }
   }
+
+  /** What will be saved, in the words of the review list (only ticked rows). */
+  function readBackItems(): ReadBackItem[] {
+    if (!result) return [];
+    return [
+      ...checkinFields.filter(([k]) => pickCheckin[k]).map(([k, v]) => ({ kind: "checkin" as const, label: CHECKIN_LABELS[k], amount: v })),
+      ...result.spending.filter((_, i) => pickSpend[i]).map(sp => ({ kind: "spend" as const, label: sp.note || CATEGORY_LABELS[sp.category], amount: sp.amount, detail: sp.note ? CATEGORY_LABELS[sp.category] : undefined })),
+      ...result.holdings.filter((_, i) => pickHolding[i]).map(h => ({ kind: "holding" as const, label: h.name, amount: h.value })),
+    ];
+  }
+  const currencyCode = code === "AE" ? "AED" : "INR";
+
+  function speak(sentence: string, then?: () => void) {
+    const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
+    if (!synth || typeof SpeechSynthesisUtterance === "undefined") { then?.(); return; }
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(sentence);
+    u.lang = "en-IN"; u.rate = 1;
+    const voice = synth.getVoices().find(v => v.lang === "en-IN") ?? synth.getVoices().find(v => v.lang.startsWith("en"));
+    if (voice) u.voice = voice;
+    u.onend = () => then?.();
+    u.onerror = () => setConfirm("idle");
+    synth.speak(u);
+  }
+
+  /** After reading it back, listen once for "yes" / "no" (any of the five languages). */
+  function listenForAnswer() {
+    const w = window as unknown as { SpeechRecognition?: SpeechCtor; webkitSpeechRecognition?: SpeechCtor };
+    const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+    if (!Ctor) { setConfirm("unclear"); return; }
+    const rec = new Ctor();
+    let answered = false;
+    rec.lang = lang; rec.interimResults = false; rec.continuous = false;
+    rec.onresult = e => {
+      answered = true;
+      const intent = confirmIntent(Array.from(e.results).map(r => r[0].transcript).join(" "));
+      if (intent === "yes") { setConfirm("idle"); void saveRef.current(); }
+      else if (intent === "no") { setConfirm("no"); speak("Okay. Fix it on the screen, then tap save."); }
+      else setConfirm("unclear");
+    };
+    rec.onend = () => { if (!answered) setConfirm(c => (c === "answer" ? "unclear" : c)); };
+    rec.onerror = () => setConfirm("unclear");
+    answerRec.current = rec;
+    setConfirm("answer");
+    try { rec.start(); } catch { setConfirm("unclear"); }
+  }
+
+  function readItBack() {
+    answerRec.current?.stop();
+    setConfirm("speaking");
+    speak(readBackText(readBackItems(), currencyCode), listenForAnswer);
+  }
+
+  // A spoken log: read back what was understood as soon as it's ready.
+  useEffect(() => {
+    if (!result || !fromVoice.current) return;
+    fromVoice.current = false;
+    if (readBack) readItBack();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
 
   const checkinFields = result ? (Object.entries(result.checkin) as [keyof CheckinFields, number | null][]).filter(([, v]) => v !== null) as [keyof CheckinFields, number][] : [];
 
@@ -142,6 +211,8 @@ export default function QuickLog({ compact = false, autoListen = false, onSaved,
         window.location.href = "/month?from=quicklog";
         return;
       }
+      if (readBack && confirm !== "no") speak("Saved.");
+      setConfirm("idle");
       setCelebrate({ title: "Logged ✨", detail: done.length ? `Saved ${done.join(", ")}. Your score and progress are updated.` : "Nothing was selected to save." });
       setResult(null); setText("");
       onSaved?.();
@@ -149,6 +220,7 @@ export default function QuickLog({ compact = false, autoListen = false, onSaved,
     finally { setBusy(false); }
   }
 
+  saveRef.current = save;
   const anyPicked = checkinFields.some(([k]) => pickCheckin[k]) || pickSpend.some(Boolean) || pickHolding.some(Boolean);
 
   if (!pro) return <ProLock title="Tell FIREpath in one line" text="Type or say “salary 1.2 lakh, rent 25,000, Swiggy 1,800” and it fills everything in. English, हिन्दी, தமிழ், తెలుగు or ಕನ್ನಡ." />;
@@ -161,6 +233,7 @@ export default function QuickLog({ compact = false, autoListen = false, onSaved,
     </div>
     <div className="quicklog-voice-row">
       {listening ? <span className="quicklog-listening" aria-live="polite"><i /><i /><i /> Listening… say it like you’d text a friend</span> : <button type="button" className="quicklog-speak" onClick={() => toggleMic()}><Mic size={16} /> Tap and speak</button>}
+      <label className="quicklog-readback-toggle"><input type="checkbox" checked={readBack} onChange={e => { setReadBack(e.target.checked); setReadBackEnabled(e.target.checked); }} /> Read it back to me</label>
       <span className="quicklog-lang" role="group" aria-label="Voice language">{VOICE_LANGUAGES.map(({ id, label }) => <button key={id} type="button" className={lang === id ? "on" : ""} aria-pressed={lang === id} onClick={() => chooseLang(id)} disabled={listening}>{label}</button>)}</span>
     </div>
     {!result && <div className="quicklog-examples">{EXAMPLES.map(ex => <button key={ex} type="button" onClick={() => setText(ex)}>{ex}</button>)}</div>}
@@ -171,6 +244,18 @@ export default function QuickLog({ compact = false, autoListen = false, onSaved,
     {error && <p className="delete-error" role="alert">{error}</p>}
 
     {result && <div className="quicklog-preview">
+      {(readBack || confirm !== "idle") && <div className={`ql-readback ${confirm}`} aria-live="polite">
+        <p><Volume2 size={16} /> <span>{readBackText(readBackItems(), currencyCode)}</span></p>
+        {confirm === "speaking" && <small>Reading it back…</small>}
+        {confirm === "answer" && <small className="ql-rb-listen"><i /><i /><i /> Listening: say <b>yes</b> to save or <b>no</b> to fix</small>}
+        {confirm === "unclear" && <small>Didn’t catch that. Tap a button, or ask me to read it again.</small>}
+        {confirm === "no" && <small>Okay. Untick or change anything below, then tap Save.</small>}
+        <div className="ql-rb-actions">
+          <button type="button" className="button button-primary" disabled={busy || !anyPicked} onClick={() => { answerRec.current?.stop(); setConfirm("idle"); void save(); }}>✅ Yes, save</button>
+          <button type="button" className="button button-secondary" onClick={() => { answerRec.current?.stop(); try { window.speechSynthesis?.cancel(); } catch { /* none */ } setConfirm("no"); }}>✏️ No, let me fix</button>
+          <button type="button" className="text-link" onClick={readItBack} disabled={confirm === "speaking" || confirm === "answer"}>🔊 Read again</button>
+        </div>
+      </div>}
       {mode === "basic" && <p className="ql-basic">⚡ Quick mode: read on simple rules (AI wasn’t available). Check the categories before saving.</p>}
       {result.unclear.map(u => <p key={u} className="import-warning">🤔 {u}</p>)}
       {checkinFields.length > 0 && <div className="ql-block">
@@ -198,7 +283,7 @@ export default function QuickLog({ compact = false, autoListen = false, onSaved,
       </div>}
       <div className="quicklog-actions">
         <button type="button" className="button button-primary" disabled={busy || !anyPicked} onClick={() => void save()}>{busy ? "Saving…" : checkinFields.some(([k]) => pickCheckin[k]) && !checkinExists && !onCheckinFields ? "Save & finish the month" : "Save"}</button>
-        <button type="button" className="text-link ql-cancel" onClick={() => { setResult(null); setError(""); }}>Edit text</button>
+        <button type="button" className="text-link ql-cancel" onClick={() => { answerRec.current?.stop(); try { window.speechSynthesis?.cancel(); } catch { /* none */ } setConfirm("idle"); setResult(null); setError(""); }}>Edit text</button>
       </div>
     </div>}
   </section>;

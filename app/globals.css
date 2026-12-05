@@ -1342,3 +1342,19 @@ details.connected .cn-grid{padding:12px 14px}
 .fire-style-toggle button:disabled{opacity:.6}
 .fire-style-note{font-size:.82rem;margin:0 0 8px;opacity:.9}
 .fire-style-note .text-link{color:inherit;text-decoration:underline}
+
+/* Voice read-back confirmation */
+.quicklog-readback-toggle{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted,#5b6475);cursor:pointer}
+.ql-readback{border:1.5px solid #cfe9dd;background:#f2fbf6;border-radius:14px;padding:12px 14px;margin:0 0 12px;display:grid;gap:8px}
+.ql-readback p{margin:0;display:flex;gap:8px;align-items:flex-start;font-size:.95rem;line-height:1.45}
+.ql-readback p svg{flex:none;margin-top:3px;color:#168a5b}
+.ql-readback small{color:#3c4766;font-size:.84rem}
+.ql-readback.answer{border-color:#168a5b;box-shadow:0 0 0 3px #168a5b22}
+.ql-readback.no{border-color:#f3d7a6;background:#fffaf0}
+.ql-rb-listen{display:inline-flex;align-items:center;gap:6px}
+.ql-rb-listen i{width:6px;height:6px;border-radius:50%;background:#168a5b;animation:qlrb 1s infinite ease-in-out}
+.ql-rb-listen i:nth-child(2){animation-delay:.15s}.ql-rb-listen i:nth-child(3){animation-delay:.3s}
+@keyframes qlrb{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
+.ql-rb-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ql-rb-actions .button{padding:7px 14px;min-height:0;font-size:.88rem}
+@media (prefers-reduced-motion:reduce){.ql-rb-listen i{animation:none}}
