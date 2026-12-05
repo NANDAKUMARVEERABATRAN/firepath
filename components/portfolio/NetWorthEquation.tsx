@@ -22,6 +22,6 @@ export default function NetWorthEquation({ assets, loans, homeLoan = 0, money, l
     <b className="nw-op" aria-hidden="true">−</b>
     <div className="nw-loans"><span>🧾 Outstanding loans</span><strong>{money(loans)}</strong><small>{split}{loansHref && <> · <Link href={loansHref}>{loans > 0 ? "update" : "add"}</Link></>}</small></div>
     <b className="nw-op" aria-hidden="true">=</b>
-    <div className="nw-result"><span>Net worth</span><strong>{money(assets - loans)}</strong><small>What you’d have if you sold everything and cleared every loan</small></div>
+    <div className={`nw-result${assets - loans < 0 ? " neg" : ""}`}><span>Net worth</span><strong>{money(assets - loans)}</strong><small>What you’d have if you sold everything and cleared every loan</small></div>
   </section>;
 }

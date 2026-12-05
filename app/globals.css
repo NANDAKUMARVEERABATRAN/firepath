@@ -1198,3 +1198,5 @@ details.connected .cn-grid{padding:12px 14px}
 .bal-stats>*{min-width:0}.bal-stats small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fire-main-empty h2{color:#fff;margin:10px 0 6px}.fire-main-empty p{color:#c4d4e2;margin:0 0 14px;max-width:560px}
 .cn-line{display:block}.cn-line svg{display:inline-block;margin:0 3px}.bal-rank{display:block!important;overflow:hidden;text-overflow:ellipsis}
+.debt-fields>label{min-width:0}.debt-fields input{width:100%}
+.nw-result.neg strong{color:var(--navy)}
