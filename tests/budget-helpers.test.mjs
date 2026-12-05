@@ -33,3 +33,21 @@ test("needs / wants / savings split with EMIs as needs", () => {
   assert.equal(needsWantsSavings({}, 0, 0, 0), null);
   assert.match(needsWantsSavings({ dining: 40000 }, 0, 5000, 100000).verdict, /Wants/);
 });
+
+test("limits to review: 3-month average clearly above the limit suggests a new limit", async () => {
+  const { limitSuggestions } = await import("../lib/budgetHelpers.ts");
+  const prev = [{ groceries: 11200, dining: 4100, fuel: 3000 }, { groceries: 10800, dining: 3900 }, { groceries: 11000, dining: 4000, fuel: 3000 }];
+  const s = limitSuggestions({ groceries: 10000, dining: 4000, fuel: 0 }, prev);
+  assert.equal(s.length, 1); // dining is on its limit; fuel has no limit
+  assert.equal(s[0].category, "groceries");
+  assert.equal(s[0].average, 11000);
+  assert.equal(s[0].suggested, 11000);
+  assert.equal(s[0].months, 3);
+  // Small gaps are ignored (under 5% or under 500).
+  assert.equal(limitSuggestions({ groceries: 10700 }, prev).length, 0);
+  // One month isn't a trend.
+  assert.equal(limitSuggestions({ groceries: 10000 }, [prev[0]]).length, 0);
+  // Empty months don't count; rounds up to the next 100.
+  const r = limitSuggestions({ dining: 2000 }, [{ dining: 2650 }, {}, { dining: 2700 }]);
+  assert.equal(r[0].months, 2); assert.equal(r[0].suggested, 2700);
+});

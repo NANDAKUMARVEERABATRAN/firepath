@@ -1,4 +1,4 @@
-export const guidedCategories = ["housing", "utilities", "groceries", "dining", "transport", "healthcare", "insurance", "education", "family", "debt_repayment", "personal", "savings", "other"] as const;
+export const guidedCategories = ["housing", "utilities", "groceries", "dining", "transport", "healthcare", "insurance", "education", "family", "debt_repayment", "personal", "savings", "donation", "other"] as const;
 export type GuidedCategory = (typeof guidedCategories)[number];
 
 export type GuidedBudgetInputs = {

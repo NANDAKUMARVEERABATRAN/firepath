@@ -15,6 +15,7 @@ export const MONTH_CATEGORIES = [
   { id: "insurance", label: "Insurance", emoji: "🛡️" },
   { id: "education", label: "Education & fees", emoji: "🎓" },
   { id: "family", label: "Family & support", emoji: "👨‍👩‍👧" },
+  { id: "donation", label: "Donations & giving", emoji: "🤲" },
   { id: "other", label: "Other", emoji: "🧾" },
 ] as const;
 export type MonthCategory = (typeof MONTH_CATEGORIES)[number]["id"];

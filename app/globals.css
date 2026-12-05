@@ -1234,3 +1234,111 @@ details.connected .cn-grid{padding:12px 14px}
 .fp-current em{font-style:normal;display:inline-flex;align-items:center;font-weight:800;color:#fff;background:#159b72;border-radius:999px;padding:8px 12px;font-size:13px;white-space:nowrap}
 .fp-done{margin:0;font-weight:700;color:var(--navy)}
 .drift-alert .new-month-actions{flex:none;flex-wrap:nowrap}@media(max-width:600px){.drift-alert .new-month-actions{flex-wrap:wrap}}
+/* FIRE plan: freedom at different ages */
+.freedom-ages h2{margin:4px 0 8px}
+.fa-intro{color:#526273;margin:0 0 14px;line-height:1.5}
+.fa-rows{display:flex;flex-direction:column;gap:8px}
+.fa-row{display:grid;grid-template-columns:150px 1.3fr 1fr 170px;align-items:center;gap:12px;text-align:left;width:100%;padding:12px 14px;border-radius:14px;border:1px solid #e3ece9;background:#fff;font:inherit;color:inherit;cursor:pointer}
+.fa-row:hover{border-color:#b9dccb}
+.fa-row.picked{border-color:#159b72;box-shadow:0 0 0 2px #159b7226}
+.fa-row.early{background:linear-gradient(90deg,#fff8e6,#fff 45%)}
+.fa-row.early-retirement{background:linear-gradient(90deg,#eef6ff,#fff 45%)}
+.fa-row.retirement{background:linear-gradient(90deg,#f3faf7,#fff 45%)}
+.fa-row small{display:block;font-size:11px;color:#7a8a99;font-weight:700}
+.fa-row b{font-family:Manrope,sans-serif;color:var(--navy)}
+.fa-age b{font-size:24px}
+.fa-need b,.fa-have b{font-size:17px}
+.fa-need em{display:block;font-style:normal;font-size:12px;color:#526273;margin-top:2px}
+.fa-status{font-size:13px;color:#a85a00;font-weight:700;text-align:right}
+.fa-status.ok{color:#159b72}
+@media(max-width:700px){.fa-row{grid-template-columns:1fr 1fr;row-gap:8px}.fa-status{text-align:left}}
+/* Goals: how to set up a side goal */
+.goal-idea{margin:0 0 14px;padding:0;border-radius:16px;background:#fff8e6;border:1px solid #f1dfae}
+.goal-idea summary{cursor:pointer;padding:12px 16px;font-weight:800;color:var(--navy);list-style:none}
+.goal-idea summary::-webkit-details-marker{display:none}
+.goal-idea[open] summary{border-bottom:1px solid #f1dfae}
+.goal-idea p,.goal-idea ol{margin:10px 16px;color:#3c4f61;line-height:1.5;font-size:14px}
+.goal-idea ol{padding-left:20px}
+.goal-idea li{margin:4px 0}
+.goal-idea-more{font-size:13px!important;color:#526273!important;padding-bottom:12px}
+.goal-idea a{color:#159b72;font-weight:700}
+
+/* Limits to review (3-month average above the limit) */
+.tm-review{border:1px solid #f3d7a6;background:#fffaf0;border-radius:14px;padding:12px 14px;margin:10px 0}
+.tm-review-head{margin:0 0 8px;font-size:.92rem;line-height:1.4}
+.tm-review-head span{display:block;color:var(--muted,#5b6475);font-size:.84rem;margin-top:2px}
+.tm-review ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tm-review li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:#fff;border-radius:10px;padding:8px 10px}
+.tm-review-cat{font-weight:600;min-width:120px}
+.tm-review-nums{color:var(--muted,#5b6475);font-size:.86rem;flex:1}
+.tm-review-actions{display:flex;align-items:center;gap:10px}
+.tm-review-actions .button{padding:6px 12px;font-size:.85rem;min-height:0}
+.tm-review-all{margin-top:8px}
+.tm-review-note{margin:8px 0 0;font-size:.8rem;color:var(--muted,#5b6475)}
+
+/* Book principle tag (links to the principle on Learn) */
+.principle-tag{display:inline-flex;align-items:flex-start;gap:6px;margin:6px 0 2px;padding:4px 10px;border-radius:999px;background:#eef3ff;color:#2a3a66;font-size:.78rem;line-height:1.35;text-decoration:none;max-width:100%}
+.principle-tag svg{flex:none;margin-top:2px}
+.principle-tag i{font-style:italic;color:#4a5a86}
+.principle-tag:hover{background:#e1e9ff}
+.principle-card{scroll-margin-top:90px}
+.principle-card:target{outline:3px solid #8fb0ff;outline-offset:2px}
+.learn-how{border:1px solid #dfe6f5;border-radius:14px;padding:14px 16px;margin:14px 0;background:#f8faff}
+.learn-how h2{font-size:1.05rem;margin:0 0 6px}
+.learn-how ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px;font-size:.9rem}
+
+/* Life priorities (what matters besides FIRE) */
+.life-pri{border:1px solid #dfe6f5;border-radius:16px;padding:16px;margin:12px 0;background:#fbfcff;scroll-margin-top:90px}
+.life-pri h2{margin:2px 0 4px;font-size:1.2rem}
+.life-pri-sub{margin:0 0 12px;color:var(--muted,#5b6475);font-size:.92rem}
+.life-pri-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.life-pri-chip{display:grid;gap:2px;text-align:left;border:1.5px solid #dfe6f5;background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit;color:inherit}
+.life-pri-chip small{color:var(--muted,#5b6475);font-size:.78rem;line-height:1.3}
+.life-pri-chip.on{border-color:#2f6fed;background:#eef3ff;box-shadow:0 0 0 2px #2f6fed22}
+.life-pri-emoji{font-size:1.3rem}
+.life-pri-actions{display:flex;align-items:center;gap:12px;margin-top:12px}
+.life-pri-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.life-pri-head p{margin:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.life-pri-tag{background:#eef3ff;border-radius:999px;padding:2px 10px;font-size:.82rem}
+.life-pri-ideas{display:grid;gap:8px;margin-top:10px}
+.life-pri-idea{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid #e8edf7;border-radius:12px;padding:10px 12px}
+.life-pri-idea div{display:grid;gap:2px}
+.life-pri-idea small{color:var(--muted,#5b6475)}
+.life-pri-idea em{font-style:normal;font-size:.8rem;color:#4a5a86}
+.life-pri-idea .button{white-space:nowrap;padding:6px 12px;min-height:0;font-size:.85rem}
+.life-pri-tip{margin:8px 0 0;font-size:.83rem;color:#3c4766}
+.life-pri-prompt{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;border:1px solid #dfe6f5;background:linear-gradient(135deg,#f4f7ff,#fff8ef);border-radius:16px;padding:12px 14px;margin:10px 0}
+.life-pri-prompt div{flex:1;min-width:200px;display:grid;gap:2px}
+.life-pri-prompt small{color:var(--muted,#5b6475);font-size:.84rem}
+.life-pri-prompt-emoji{font-size:1.2rem;letter-spacing:2px}
+/* Wish list */
+.wish-list{border:1px solid #f0e2c8;background:#fffcf6;border-radius:16px;padding:16px;margin:14px 0;scroll-margin-top:90px}
+.wish-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.wish-head h2{margin:0;font-size:1.15rem}
+.wish-head span{color:var(--muted,#5b6475);font-size:.85rem}
+.wish-sub{margin:4px 0 10px;color:var(--muted,#5b6475);font-size:.9rem}
+.wish-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wish-add input{flex:1;min-width:140px;padding:9px 10px;border:1px solid #dfe3ea;border-radius:10px;font:inherit}
+.wish-add input[type=number]{max-width:160px}
+.wish-when{display:flex;border:1px solid #dfe3ea;border-radius:10px;overflow:hidden}
+.wish-when button{border:0;background:#fff;padding:8px 10px;font:inherit;font-size:.84rem;cursor:pointer}
+.wish-when button.on{background:#2f6fed;color:#fff}
+.wish-calc{margin:8px 0 0;font-size:.9rem}
+.wish-items{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.wish-items li{background:#fff;border:1px solid #f1e7d6;border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.wish-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px}
+.wish-top span{color:var(--muted,#5b6475);font-size:.85rem}
+.wish-bar{display:block;height:6px;border-radius:6px;background:#f3ecdf;overflow:hidden}
+.wish-bar b{display:block;height:100%;background:#e8a33d;border-radius:6px}
+.wish-actions{display:flex;align-items:center;gap:8px}
+.wish-actions input{width:130px;padding:6px 8px;border:1px solid #dfe3ea;border-radius:8px;font:inherit}
+.wish-actions .button{padding:6px 12px;min-height:0;font-size:.85rem}
+
+/* Regular / Fat FIRE switch on the main goal */
+.fire-style-toggle{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(255,255,255,.14);border-radius:14px;padding:4px;margin:8px 0 10px}
+.fire-style-toggle button{border:0;border-radius:11px;background:transparent;color:inherit;font:inherit;font-weight:600;padding:8px 10px;cursor:pointer;display:grid;gap:2px;text-align:left}
+.fire-style-toggle button small{font-weight:400;font-size:.76rem;opacity:.85}
+.fire-style-toggle button.on{background:#fff;color:#123a2e;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.fire-style-toggle button:disabled{opacity:.6}
+.fire-style-note{font-size:.82rem;margin:0 0 8px;opacity:.9}
+.fire-style-note .text-link{color:inherit;text-decoration:underline}

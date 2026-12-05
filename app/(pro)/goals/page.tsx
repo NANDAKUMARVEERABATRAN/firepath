@@ -12,10 +12,16 @@ import { FREE_GOAL_LIMIT } from "@/lib/subscription";
 import { createClient } from "@/lib/supabase/client";
 import { formatMoney, loadFinancialState, type AccountRow } from "@/lib/financialState";
 import { analyzeGoal, applyLinkedSavings, goalCategories, monthsBetween, sideGoalCategories, statusLabel, type Goal, type GoalCategory } from "@/lib/goals";
-import { getFreedomMetrics, type FreedomMetrics } from "@/lib/freedomPath";
+import { FAT_FIRE_MULTIPLE, getFreedomMetrics, type FreedomMetrics } from "@/lib/freedomPath";
+import { lifestyleExpenses } from "@/lib/fireScore";
+import type { PlanRow } from "@/lib/financialState";
 import StepFlow, { MoneyInput, type Step } from "@/components/forms/StepFlow";
 import DependentsPlanner from "@/components/goals/DependentsPlanner";
 import { countryFromCurrency } from "@/lib/country";
+import PrincipleTag from "@/components/learn/PrincipleTag";
+import LifePriorities from "@/components/goals/LifePriorities";
+import WishList from "@/components/goals/WishList";
+import { isWish } from "@/lib/lifePriorities";
 
 type Draft = { name: string; category: GoalCategory; target_amount: string; target_date: string; saved_amount: string; monthly_contribution: string; expected_return: string; inflation_rate: string };
 
@@ -33,6 +39,7 @@ const uaePresets: { label: string; draft: Partial<Draft> }[] = [
   { label: "🛫 Annual trip home", draft: { name: "Annual family trip home", category: "travel", target_amount: "20000", target_date: yearsFromNow(1), expected_return: "4" } },
   { label: "💍 Kids’ marriage", draft: { name: "Kids’ marriage", category: "wedding", target_amount: "200000", target_date: yearsFromNow(20), expected_return: "7" } },
   { label: "🛟 Emergency fund", draft: { name: "6-month emergency fund", category: "emergency", target_amount: "60000", target_date: yearsFromNow(1), expected_return: "4" } },
+  { label: "🩺 Medical fund", draft: { name: "Medical fund (on top of health insurance)", category: "other", target_amount: "50000", target_date: yearsFromNow(5), monthly_contribution: "1000", expected_return: "5" } },
 ];
 
 const presets: { label: string; draft: Partial<Draft> }[] = [
@@ -44,6 +51,7 @@ const presets: { label: string; draft: Partial<Draft> }[] = [
   { label: "✈️ Family trip", draft: { name: "Family trip", category: "travel", target_amount: "350000", target_date: yearsFromNow(2), expected_return: "7" } },
   { label: "🚗 Car", draft: { name: "Car (cash, no loan)", category: "vehicle", target_amount: "1000000", target_date: yearsFromNow(4), expected_return: "8" } },
   { label: "🛟 Emergency fund", draft: { name: "6-month emergency fund", category: "emergency", target_amount: "300000", target_date: yearsFromNow(1), expected_return: "6" } },
+  { label: "🩺 Medical fund", draft: { name: "Medical fund (on top of health insurance)", category: "other", target_amount: "500000", target_date: yearsFromNow(5), monthly_contribution: "10000", expected_return: "7" } },
 ];
 
 export default function GoalsPage() {
@@ -64,6 +72,8 @@ export default function GoalsPage() {
   const [accounts, setAccounts] = useState<AccountRow[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [fire, setFire] = useState<{ metrics: FreedomMetrics; portfolio: number; dreamAge: number | null } | null>(null);
+  const [fireBase, setFireBase] = useState<{ profile: Parameters<typeof getFreedomMetrics>[0]; plan: PlanRow } | null>(null); // to recompute after a Regular/Fat switch
+  const [styleSaving, setStyleSaving] = useState(false);
   const [linkIds, setLinkIds] = useState<string[]>([]); // portfolio items to set aside for the goal being created
   // FIRE-portfolio items that could be set aside for a goal (usable now and not already linked).
   const linkable = useMemo(() => accounts.filter(account => account.kind === "asset" && account.fire_treatment === "available" && !account.goal_id && account.current_value > 0), [accounts]);
@@ -87,6 +97,7 @@ export default function GoalsPage() {
           const p = loaded.scoreProfile;
           setLinked({ emergencyFund: p.emergency_fund, monthlyExpenses: p.monthly_expenses, monthlyInvestment: p.monthly_investment });
           setCurrency(p.currency);
+          setFireBase({ profile: p, plan: loaded.plan });
           setFire({ metrics: getFreedomMetrics(p, { retirementAge: loaded.plan.retirement_age, expectedReturn: loaded.plan.expected_return, inflation: loaded.plan.inflation_rate }), portfolio: Math.max(0, p.investableAssets ?? p.assets), dreamAge: loaded.why.dreamAge });
         }
       } catch (error) { if (active) setMessage(error instanceof Error ? error.message : "Could not load goals."); }
@@ -96,9 +107,28 @@ export default function GoalsPage() {
   }, []);
 
   const money = (value: number) => formatMoney(value, currency);
+
+  // Regular FIRE = your usual spending; Fat FIRE = 1.5× it (more travel, comfort, buffer). Saved as the plan's after-FIRE spending.
+  const usualMonthly = fireBase ? lifestyleExpenses(fireBase.profile) : 0;
+  const planned = fireBase?.profile.retirement_expenses ?? null;
+  const fireStyle: "regular" | "fat" | "custom" = !planned ? "regular" : Math.abs(planned - usualMonthly * FAT_FIRE_MULTIPLE) <= 100 ? "fat" : Math.abs(planned - usualMonthly) <= 100 ? "regular" : "custom";
+  async function setFireStyle(style: "regular" | "fat") {
+    const supabase = createClient();
+    if (!supabase || !userId || !fireBase || styleSaving) return;
+    const retirement_expenses = style === "fat" ? Math.round(usualMonthly * FAT_FIRE_MULTIPLE / 100) * 100 : null;
+    setStyleSaving(true);
+    const { plan } = fireBase;
+    const { error } = await supabase.from("fire_plans").upsert({ user_id: userId, retirement_age: plan.retirement_age, inflation_rate: plan.inflation_rate, expected_return: plan.expected_return, withdrawal_rate: plan.withdrawal_rate, retirement_expenses, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    setStyleSaving(false);
+    if (error) { setMessage(/retirement_expenses/.test(error.message) ? "Run supabase/migrations/202611260028_retirement_expenses.sql in Supabase to switch to Fat FIRE." : error.message); return; }
+    const profile = { ...fireBase.profile, retirement_expenses };
+    setFireBase({ profile, plan: { ...plan, retirement_expenses } });
+    setFire(current => current && { ...current, metrics: getFreedomMetrics(profile, { retirementAge: plan.retirement_age, expectedReturn: plan.expected_return, inflation: plan.inflation_rate }) });
+  }
   // Goals linked to portfolio items take their "saved" amount from those items automatically.
   const analyzed = useMemo(() => applyLinkedSavings(goals, accounts).map(goal => ({ goal, analysis: analyzeGoal(goal) })), [goals, accounts]);
   const active = analyzed.filter(item => !item.goal.completed_at);
+  const bigGoals = active.filter(item => !isWish(item.goal.category)); // wishes show in the Wish list
   const done = analyzed.filter(item => item.goal.completed_at);
   const totals = useMemo(() => ({
     monthlyNow: active.reduce((sum, item) => sum + item.goal.monthly_contribution, 0),
@@ -229,6 +259,11 @@ export default function GoalsPage() {
       {fire && <section className="fire-main-goal">
         <div className="fire-main-top"><span className="fire-main-badge">🔥 MAIN GOAL</span><Link href="/plan" className="text-link">Adjust plan →</Link></div>
         <h2>Financial freedom</h2>
+        {usualMonthly > 0 && <div className="fire-style-toggle" role="group" aria-label="FIRE style">
+          <button type="button" className={fireStyle === "regular" ? "on" : ""} aria-pressed={fireStyle === "regular"} disabled={styleSaving} onClick={() => void setFireStyle("regular")}>🙂 Regular FIRE<small>{money(usualMonthly)}/mo, your life as now</small></button>
+          <button type="button" className={fireStyle === "fat" ? "on" : ""} aria-pressed={fireStyle === "fat"} disabled={styleSaving} onClick={() => void setFireStyle("fat")}>🥂 Fat FIRE<small>{money(Math.round(usualMonthly * FAT_FIRE_MULTIPLE / 100) * 100)}/mo: travel, comfort, buffer</small></button>
+        </div>}
+        {fireStyle === "custom" && <p className="fire-style-note">Your plan uses your own after-FIRE spending of {money(planned ?? 0)}/month. <Link href="/plan" className="text-link">Change it in My FIRE plan</Link></p>}
         <p className="fire-main-sub">{fire.metrics.yearsToFire === 0 ? "You’ve reached your FIRE number! 🎉" : fire.metrics.fireAge ? `On track to be free around age ${fire.metrics.fireAge}${fire.dreamAge ? ` · your dream age is ${fire.dreamAge}` : ""}.` : "Invest a little every month to set your freedom date."}</p>
         <div className="goal-progress"><div className="score-track"><span style={{ width: `${Math.min(100, fire.metrics.fireProgress)}%` }} /></div><b>{fire.metrics.fireProgress.toFixed(1)}%</b></div>
         <div className="goal-numbers">
@@ -240,6 +275,8 @@ export default function GoalsPage() {
       </section>}
 
       <h2 className="side-goals-title">Side goals</h2>
+      {!showForm && !wizard && <LifePriorities userId={userId} currency={currency} existingNames={goals.map(g => g.name)} money={money}
+        onPick={g => openForm(undefined, { name: g.name, category: g.category, target_amount: String(g.target), target_date: yearsFromNow(g.years), monthly_contribution: String(g.monthly ?? 0), expected_return: String(g.expectedReturn) })} />}
       <section className="goals-summary">
         <div><span>Active goals</span><strong>{active.length}</strong></div>
         <div><span>On track</span><strong>{totals.onTrack}/{active.length || 0}</strong></div>
@@ -254,10 +291,22 @@ export default function GoalsPage() {
       {!showForm && !wizard && <DependentsPlanner userId={userId} country={countryFromCurrency(currency)} goals={applyLinkedSavings(goals, accounts)} loans={accounts.filter(a => a.kind === "liability").reduce((sum, a) => sum + a.current_value, 0)} money={money}
         onGoalAdded={saved => { setGoals(current => [...current, saved].sort((a, b) => a.target_date.localeCompare(b.target_date))); setCelebrate({ title: `New goal: ${saved.name} 🎯`, detail: "+50 XP. Saved separately from your FIRE money, so freedom and family goals both stay on track." }); }} />}
 
+      {!showForm && !wizard && <details className="goal-idea">
+        <summary>💡 How to set up a side goal (example: a medical fund)</summary>
+        <p>A side goal is money with one job, kept apart from your FIRE money. Pick a fixed amount to set aside every month, spend from it only for that purpose, and invest whatever you don’t use.</p>
+        <ol>
+          <li><b>Set aside a fixed amount:</b> say {currency === "AED" ? "AED 1,000" : "₹10,000"} a month for medical costs.</li>
+          <li><b>Spend from it:</b> this month’s medicines and doctor visits cost {currency === "AED" ? "AED 300" : "₹3,000"}.</li>
+          <li><b>Invest the rest:</b> the unused {currency === "AED" ? "AED 700" : "₹7,000"} goes into a fund linked to this goal (a debt or hybrid fund suits money you may need suddenly).</li>
+          <li><b>When something big happens</b>, use this fund together with your health insurance, without touching your FIRE money.</li>
+        </ol>
+        <PrincipleTag id="richdad-purpose" />
+        <p className="goal-idea-more">The same idea works for a car replacement, school fees, parents’ care or yearly travel. Link the investment to the goal in <Link href="/accounts">Portfolio</Link> so its value counts as the goal’s savings, never as FIRE money.</p>
+      </details>}
       {!showForm && !wizard && <section className="goal-presets"><strong>Quick start:</strong>{(currency === "AED" ? uaePresets : presets).map(preset => <button key={preset.label} type="button" className="preset-chip" onClick={() => openForm(undefined, preset.draft)}>{preset.label}</button>)}<button type="button" className="button button-primary" onClick={() => openForm()}><Plus size={16} /> Custom goal</button></section>}
 
-      {showForm && !editingId && !pro && goals.filter(g => !g.completed_at).length >= FREE_GOAL_LIMIT && <ProLock title="More goals" text={`The free plan includes ${FREE_GOAL_LIMIT} active goal. Pro gives you unlimited goals: home, education, wedding, travel and more, each with its monthly SIP.`} />}
-      {showForm && !(!editingId && !pro && goals.filter(g => !g.completed_at).length >= FREE_GOAL_LIMIT) && <form className="profile-card goal-form" onSubmit={saveGoal}>
+      {showForm && !editingId && !pro && goals.filter(g => !g.completed_at && !isWish(g.category)).length >= FREE_GOAL_LIMIT && <ProLock title="More goals" text={`The free plan includes ${FREE_GOAL_LIMIT} active goal. Pro gives you unlimited goals: home, education, wedding, travel and more, each with its monthly SIP.`} />}
+      {showForm && !(!editingId && !pro && goals.filter(g => !g.completed_at && !isWish(g.category)).length >= FREE_GOAL_LIMIT) && <form className="profile-card goal-form" onSubmit={saveGoal}>
         <h2>{editingId ? "Edit goal" : "New goal"}</h2>
         {field("name", "Goal name", { required: true, maxLength: 80 })}
         <label className="profile-field"><span>Type</span><select value={draft.category} onChange={event => setDraft(current => ({ ...current, category: event.target.value as GoalCategory }))}>{goalCategories.filter(category => category.id !== "retirement" || category.id === draft.category).map(category => <option key={category.id} value={category.id}>{category.emoji} {category.label}</option>)}</select></label>
@@ -275,7 +324,7 @@ export default function GoalsPage() {
         <div className="goal-form-actions"><button className="button button-primary" type="submit" disabled={saving}>{saving ? "Saving…" : editingId ? "Save changes" : "Create goal (+50 XP)"}</button><button type="button" className="text-link" onClick={() => setShowForm(false)}>Cancel</button></div>
       </form>}
 
-      <section className="goal-list">{active.length === 0 && !showForm ? <div className="profile-card"><p>No active goals yet. Pick a quick-start goal above — it takes 30 seconds.</p></div> : active.map(({ goal, analysis }) => {
+      <section className="goal-list">{bigGoals.length === 0 && !showForm ? <div className="profile-card"><p>No active goals yet. Pick a quick-start goal above — it takes 30 seconds.</p></div> : bigGoals.map(({ goal, analysis }) => {
         const category = goalCategories.find(item => item.id === goal.category);
         return <article className="goal-card" key={goal.id}>
           <header><span className="goal-emoji">{category?.emoji}</span><div><h3>{goal.name}</h3><small>{category?.label} · by {new Date(`${goal.target_date}T12:00:00`).toLocaleDateString("en-IN", { month: "short", year: "numeric" })} · {analysis.monthsLeft} months left</small></div><em className={`goal-status ${analysis.status}`}>{statusLabel[analysis.status]}</em></header>
@@ -286,6 +335,7 @@ export default function GoalsPage() {
             <div><span>You invest</span><strong>{money(goal.monthly_contribution)}/mo</strong></div>
             <div><span>Needed</span><strong>{money(analysis.requiredMonthly)}/mo</strong></div>
           </div>
+          {goal.category === "education" && goal.linkedCount === 0 && <p className="goal-tip goal-edu-pot">🎓 <b>Give this its own portfolio.</b> Start a separate SIP or fund for the fees{currency === "INR" ? " (Sukanya Samriddhi or PPF in the child’s name also work)" : ""}, then set it aside for this goal in <Link href="/accounts">Portfolio</Link>. Fees are then paid from it, never from your FIRE money, and it isn’t counted towards your FIRE number.</p>}
           {analysis.status === "behind" && <p className="goal-tip">💡 Add about {money(Math.max(0, analysis.requiredMonthly - goal.monthly_contribution))}/month, push the date out, or reduce the target to get back on track.</p>}
           <div className="goal-actions">
             {goal.linkedCount > 0
@@ -298,6 +348,12 @@ export default function GoalsPage() {
           </div>
         </article>;
       })}</section>
+
+      {!showForm && !wizard && <WishList userId={userId} currency={currency} wishes={active.filter(item => isWish(item.goal.category)).map(item => item.goal)} money={money}
+        onAdded={saved => { setGoals(current => [...current, saved].sort((a, b) => a.target_date.localeCompare(b.target_date))); setCelebrate({ title: `On your wish list: ${saved.name} 🎁`, detail: "+50 XP. Saving first and buying in cash is how wishes stop turning into EMIs." }); }}
+        onTopUp={(goal, amount) => void updateGoal(goals.find(g => g.id === goal.id) ?? goal, { saved_amount: goal.saved_amount + amount })}
+        onBought={goal => void updateGoal(goals.find(g => g.id === goal.id) ?? goal, { completed_at: new Date().toISOString() })}
+        onDelete={goal => void deleteGoal(goal)} />}
 
       {done.length > 0 && <section className="goal-done"><h2>🏆 Achieved</h2>{done.map(({ goal }) => <div key={goal.id} className="goal-done-row"><span>{goalCategories.find(item => item.id === goal.category)?.emoji} {goal.name}</span><b>{money(goal.saved_amount)}</b><button type="button" className="icon-button" onClick={() => void deleteGoal(goal)} aria-label={`Delete ${goal.name}`}><Trash2 size={14} /></button></div>)}</section>}
     </>}

@@ -11,7 +11,7 @@ import ConnectedTo from "@/components/layout/ConnectedTo";
 import Footer from "@/components/layout/Footer";
 import Celebration from "@/components/game/Celebration";
 import { checkMonth, ruleById, type MonthFacts } from "@/lib/moneyRule";
-import { needsWantsSavings, safeToSpend, smartLimits } from "@/lib/budgetHelpers";
+import { limitSuggestions, needsWantsSavings, safeToSpend, smartLimits } from "@/lib/budgetHelpers";
 import QuickLog, { QUICKLOG_CHECKIN_KEY } from "@/components/forms/QuickLog";
 import { createClient } from "@/lib/supabase/client";
 import { countryFromCurrency, formatCountryMoney, getCountry, type CountryCode } from "@/lib/country";
@@ -19,6 +19,7 @@ import { getInvestmentStreak } from "@/lib/fireScore";
 import { parseBudgetCsv, transactionFingerprint, type ParsedBudgetRow } from "@/lib/budgetCsv";
 import { spendingCheckup } from "@/lib/spendingCheckup";
 import { categorySums, MONTH_CATEGORIES, MONTH_TOTAL_NOTE, monthSummary, planCategoryWrites, spendingTotal, type Entry, type MonthCategory } from "@/lib/monthLog";
+import PrincipleTag from "@/components/learn/PrincipleTag";
 
 type Form = { takeHome: string; salaryPf: string; salaryPension: string; investmentIncome: string; spentTotal: string; invested: string; extraInvested: string; emis: string; note: string };
 const emptyForm: Form = { takeHome: "", salaryPf: "0", salaryPension: "0", investmentIncome: "0", spentTotal: "", invested: "", extraInvested: "", emis: "", note: "" };
@@ -54,6 +55,7 @@ function ThisMonthContent() {
   const [limitDraft, setLimitDraft] = useState<Partial<Record<MonthCategory, string>>>({});
   const [editLimits, setEditLimits] = useState(false);
   const [allCats, setAllCats] = useState(false);
+  const [reviewHidden, setReviewHidden] = useState<string[]>([]); // "category:suggested" the person chose to keep as is
   const [limitsFrom, setLimitsFrom] = useState<string | null>(null);
   const [prevSums, setPrevSums] = useState<ReturnType<typeof categorySums> | null>(null); // last month, for ▲/▼
   const [prevMonths, setPrevMonths] = useState<Record<string, number>[]>([]); // up to 3 earlier months, most recent first
@@ -233,11 +235,29 @@ function ThisMonthContent() {
     const supabase = createClient();
     if (!supabase || !userId) return;
     const next = Object.fromEntries(MONTH_CATEGORIES.map(c => [c.id, n(limitDraft[c.id] ?? String(limits[c.id] ?? 0))])) as Record<MonthCategory, number>;
-    const { error } = await supabase.from("monthly_budgets").upsert(MONTH_CATEGORIES.map(c => ({ user_id: userId, month_start: month, category: c.id, target_amount: next[c.id], updated_at: new Date().toISOString() })), { onConflict: "user_id,month_start,category" });
+    const { error } = await supabase.from("monthly_budgets").upsert(MONTH_CATEGORIES.map(c => ({ user_id: userId, month_start: month, category: c.id, target_amount: next[c.id], updated_at: new Date().toISOString() })).filter(r => r.category !== "donation" || r.target_amount > 0), { onConflict: "user_id,month_start,category" });
     if (error) { setMessage(error.message); return; }
     setLimits(Object.fromEntries(Object.entries(next).filter(([, v]) => v > 0)));
     setLimitsFrom(month); setEditLimits(false); setLimitDraft({});
   }
+  /** Raise several limits at once (keeps the others as they are). */
+  async function applySuggested(changes: Record<string, number>) {
+    const supabase = createClient();
+    if (!supabase || !userId) return;
+    const next = { ...limits, ...changes } as Partial<Record<MonthCategory, number>>;
+    const { error } = await supabase.from("monthly_budgets").upsert(MONTH_CATEGORIES.map(c => ({ user_id: userId, month_start: month, category: c.id, target_amount: next[c.id] ?? 0, updated_at: new Date().toISOString() })).filter(r => r.category !== "donation" || r.target_amount > 0), { onConflict: "user_id,month_start,category" });
+    if (error) { setMessage(error.message); return; }
+    setLimits(next); setLimitsFrom(month);
+  }
+  function keepLimit(key: string) {
+    const next = [...reviewHidden, key];
+    setReviewHidden(next);
+    if (userId) try { localStorage.setItem(`ff-limit-review-${userId}`, JSON.stringify(next.slice(-40))); } catch { /* private mode */ }
+  }
+  useEffect(() => {
+    if (!userId) return;
+    try { const v = JSON.parse(localStorage.getItem(`ff-limit-review-${userId}`) ?? "[]"); if (Array.isArray(v)) setReviewHidden(v); } catch { /* ignore */ }
+  }, [userId]);
   const draftAll = (fn: (c: MonthCategory) => number) => setLimitDraft(Object.fromEntries(MONTH_CATEGORIES.map(c => [c.id, String(Math.max(0, Math.round(fn(c.id) / 100) * 100))])));
 
   /** One-tap limit from the check-up (keeps the other limits as they are). */
@@ -245,7 +265,7 @@ function ThisMonthContent() {
     const supabase = createClient();
     if (!supabase || !userId) return;
     const next = { ...limits, [category]: amount };
-    const { error } = await supabase.from("monthly_budgets").upsert(MONTH_CATEGORIES.map(c => ({ user_id: userId, month_start: month, category: c.id, target_amount: next[c.id] ?? 0, updated_at: new Date().toISOString() })), { onConflict: "user_id,month_start,category" });
+    const { error } = await supabase.from("monthly_budgets").upsert(MONTH_CATEGORIES.map(c => ({ user_id: userId, month_start: month, category: c.id, target_amount: next[c.id] ?? 0, updated_at: new Date().toISOString() })).filter(r => r.category !== "donation" || r.target_amount > 0), { onConflict: "user_id,month_start,category" });
     if (error) { setMessage(error.message); return; }
     setLimits(next); setLimitsFrom(month);
   }
@@ -338,6 +358,7 @@ function ThisMonthContent() {
       <section className="tm-card tm-first">
         <h2>💳 First: EMIs &amp; investing</h2>
         <p className="tm-help">Pay yourself first. Loan EMIs and your investing leave the bank before you spend; what’s left is your spending money.</p>
+        <PrincipleTag id="babylon-pay-first" />
         <div className="tm-grid">
           <Amount label="Loan EMIs" hint="Home, car, personal, gold, education loans. Not your credit-card bill: card purchases go in spending below" value={form.emis} onChange={set("emis")} symbol={country.symbol} />
           <Amount label="Invested from your bank" hint="SIPs, stocks, PPF, extra NPS. Not salary EPF/NPS" value={form.invested} onChange={set("invested")} symbol={country.symbol} />
@@ -377,6 +398,25 @@ function ThisMonthContent() {
             <button type="button" onClick={() => draftAll(() => 0)}>✕ Clear all</button>
           </div>}
           {categoryTotal === 0 && prevSums && <button type="button" className="tm-same" onClick={() => setTyped(Object.fromEntries(MONTH_CATEGORIES.filter(c => prevSums[c.id].total > 0).map(c => [c.id, String(Math.round(prevSums[c.id].total))])))}>↺ Same as last month? Copy {money(spendingTotal(prevSums))} by category, then fix what changed</button>}
+          {isCurrent && !editLimits && (() => {
+            const review = limitSuggestions(limits as Record<string, number>, prevMonths).filter(r => !reviewHidden.includes(`${r.category}:${r.suggested}`));
+            if (!review.length) return null;
+            const label = (id: string) => { const c = MONTH_CATEGORIES.find(x => x.id === id); return c ? `${c.emoji} ${c.label}` : id; };
+            return <div className="tm-review">
+              <p className="tm-review-head">📈 <b>Limits to review</b> <span>Your last {review[0].months} months averaged above these limits. Prices rise, so a realistic limit helps more than one you always break.</span></p>
+              <ul>{review.map(r => <li key={r.category}>
+                <span className="tm-review-cat">{label(r.category)}</span>
+                <span className="tm-review-nums">Limit {money(r.limit)} · avg {money(r.average)}</span>
+                <span className="tm-review-actions">
+                  <button type="button" className="button button-secondary" onClick={() => applySuggested({ [r.category]: r.suggested })}>Update to {money(r.suggested)}</button>
+                  <button type="button" className="text-link tm-inline" onClick={() => keepLimit(`${r.category}:${r.suggested}`)}>Keep {money(r.limit)}</button>
+                </span>
+              </li>)}</ul>
+              {review.length > 1 && <button type="button" className="text-link tm-inline tm-review-all" onClick={() => applySuggested(Object.fromEntries(review.map(r => [r.category, r.suggested])))}>Update all {review.length}</button>}
+              <p className="tm-review-note">Spending more on purpose? Update it. A one-off? Keep the limit and it won’t ask again until the average moves.</p>
+              <PrincipleTag id="iwt-conscious" />
+            </div>;
+          })()}
           {isCurrent && !editLimits && (() => {
             const sts = safeToSpend(limits as Record<string, number>, Object.fromEntries(MONTH_CATEGORIES.map(c => [c.id, shown(c.id)])));
             if (!sts) return null;

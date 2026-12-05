@@ -20,7 +20,9 @@ const INCOME_KINDS: { id: IncomeKind; emoji: string; label: string }[] = [
   { id: "other", emoji: "🏠", label: "Rent, pension or other" },
 ];
 import { projectBreakdown, projectRetirementAssets, sumLaterAssets, type LaterAssetLot } from "@/lib/retirementProjection";
+import { freedomAges } from "@/lib/freedomAges";
 import { yearlyExtraInvestment } from "@/lib/extraInvesting";
+import PrincipleTag from "@/components/learn/PrincipleTag";
 
 type Currency = "INR" | "AED" | "USD";
 /** Lifestyle the FIRE number is built on, compared with today's spending. */
@@ -33,6 +35,7 @@ export default function PlanPage() {
   const [currency, setCurrency] = useState<Currency>("INR");
   const [laterAssets, setLaterAssets] = useState(0);
   const [laterLots, setLaterLots] = useState<LaterAssetLot[]>([]);
+  const [salaryLocked, setSalaryLocked] = useState({ pf: 0, nps: 0 }); // EPF / NPS from salary each month
   const [unknownAccessAssets, setUnknownAccessAssets] = useState(0);
   const [splitComplete, setSplitComplete] = useState(false);
   const [investmentIncomeTreatment, setInvestmentIncomeTreatment] = useState<"reinvested" | "cash">("reinvested");
@@ -92,6 +95,7 @@ export default function PlanPage() {
             : Number(profile.later_retirement_assets ?? 0) > 0 ? [{ value: Number(profile.later_retirement_assets), availableFromAge: null }] : [];
           const laterTotals = sumLaterAssets(lots);
           setLaterLots(lots);
+          setSalaryLocked({ pf: Number(profile.monthly_salary_pf ?? 0), nps: Number(profile.monthly_salary_pension ?? 0) });
           setLaterAssets(laterTotals.total);
           setUnknownAccessAssets(laterTotals.accessAgeUnknown);
           setSplitComplete(assetsList.length > 0 || hasProfileSplit);
@@ -169,7 +173,7 @@ export default function PlanPage() {
   ];
 
   return <><Header /><main className="plan-page container">
-    <div className="profile-heading"><p className="eyebrow"><Target size={14} /> YOUR FIRE PLAN</p><h1>Explore your path to freedom.</h1><p>Start with your profile, adjust the assumptions, and compare an illustrative projection with your target.</p></div>
+    <div className="profile-heading"><p className="eyebrow"><Target size={14} /> YOUR FIRE PLAN</p><h1>Explore your path to freedom.</h1><p>Start with your profile, adjust the assumptions, and compare an illustrative projection with your target.</p><PrincipleTag id="psychology-enough" /></div>
     <ConnectedTo page="plan" />
     {!loading && !signedIn ? <section className="profile-card"><p>Sign in to build and save your FIRE plan.</p><Link href="/" className="button button-primary">Return home to sign in</Link></section> : loading ? <p className="profile-status">Loading your plan…</p> : <>
       <form className="plan-form" onSubmit={save}>
@@ -196,6 +200,27 @@ export default function PlanPage() {
         </section>
         <section className="plan-results"><p className="result-kicker">ILLUSTRATIVE FIRE NUMBER</p><strong className="plan-target">{money(result.target)}</strong><p className="plan-today">= <b>{money(result.targetToday)}</b> in today’s money · {fireLifestyle(inputs.retirementExpenses === null || inputs.monthlyExpenses <= 0 ? 1 : inputs.retirementExpenses / inputs.monthlyExpenses)}</p><p>Money needed at age {inputs.retirementAge} to cover your expenses forever at a {inputs.withdrawal}% yearly withdrawal.</p>{inputs.withdrawal > 5 && <p className="plan-warn">⚠️ A {inputs.withdrawal}% withdrawal rate makes the target look small but risks running out of money. Most FIRE plans use 3–4% (India often 3–3.5% because of higher inflation). At 3.5% your target would be {money(result.expenseAtRetirement * 12 / 0.035)}.</p>}<div className="plan-result-line"><span>Expenses per month then</span><b>{money(result.expenseAtRetirement)}</b></div><p className="plan-math">{money(result.baseExpenses)}{inputs.retirementExpenses !== null ? " planned spending" : " today"} grows with {inputs.inflation}% inflation for {result.years} year{result.years === 1 ? "" : "s"} → {money(result.expenseAtRetirement)}/month. Target = {money(result.expenseAtRetirement)} × 12 ÷ {inputs.withdrawal}% = {money(result.target)}.</p><div className="plan-result-line"><span>Projected wealth at target age</span><b>{money(result.projected)}</b></div><ul className="plan-breakdown"><li><span>Today’s {money(inputs.assets)} growing at {result.projectedAnnualGrowth.toFixed(1)}%</span><b>{money(result.parts.grown)}</b></li><li><span>Investing {money(inputs.monthlyInvestment)}/month{inputs.yearlyExtra > 0 ? ` + ${money(inputs.yearlyExtra)}/year from bonuses` : ""} ({money(result.parts.contributed)} put in)</span><b>{money(result.parts.contributions)}</b></li>{result.parts.unlocked > 0 && <li><span>Later-access funds (EPF/PPF/NPS…) unlocked by age {inputs.retirementAge}</span><b>{money(result.parts.unlocked)}</b></li>}</ul><div className="plan-result-line"><span>Estimated target age</span><b>{result.crossingAge ? `Around age ${result.crossingAge}` : "Not reached in this scenario"}</b></div><div className={`plan-gap ${result.gap >= 0 ? "positive" : "negative"}`}><span>{result.gap >= 0 ? "Illustrative surplus" : "Illustrative gap"}</span><strong>{money(Math.abs(result.gap))}</strong></div><div className="plan-chart-wrap"><div className="plan-chart-heading"><b>Illustrative path</b><span>wealth vs FIRE number</span></div><svg className="plan-chart" viewBox="0 0 640 205" role="img" aria-labelledby="plan-chart-title plan-chart-description"><title id="plan-chart-title">Projected wealth compared with FIRE number</title><desc id="plan-chart-description">A projection based on your current investments, monthly contributions, return and inflation assumptions.</desc><line x1="30" y1="178" x2="610" y2="178" className="plan-chart-axis"/><polyline points={result.targetPoints} className="plan-chart-target"/><polyline points={result.wealthPoints} className="plan-chart-wealth"/><text x="30" y="198" className="plan-chart-label">{inputs.age}</text><text x="610" y="198" textAnchor="end" className="plan-chart-label">{inputs.retirementAge}</text></svg><div className="plan-chart-legend"><span><i className="wealth-key" />Projected wealth</span><span><i className="target-key" />FIRE number</span></div></div><p className="plan-result-note">This is a simplified scenario tool, not a promise or a recommendation. Change one assumption at a time to see how the estimate moves.</p></section>
       </form>
+      {result.target > 0 && (() => {
+        // When can you stop? Same FIRE number at every age; the money needed in hand differs because EPF/NPS open at 58/60.
+        const rows = freedomAges({ age: inputs.age, monthlySpending: result.baseExpenses, withdrawalRate: inputs.withdrawal, returnPercent: inputs.expectedReturn, inflationPercent: inputs.inflation,
+          accessible: inputs.assets, monthlyInvesting: inputs.monthlyInvestment + inputs.yearlyExtra / 12,
+          locked: [...laterLots.map(l => ({ value: l.value, monthly: 0, availableFromAge: l.availableFromAge })), { value: 0, monthly: salaryLocked.pf, availableFromAge: 58 }, { value: 0, monthly: salaryLocked.nps, availableFromAge: 60 }] });
+        if (!rows.length) return null;
+        const stage: Record<string, string> = { early: "Early freedom · 30s–40s", "early-retirement": "Early retirement · 50s", retirement: "Regular retirement · 60" };
+        return <section className="profile-card freedom-ages" id="ages">
+          <p className="eyebrow">WHEN CAN YOU STOP?</p>
+          <PrincipleTag id="ere-needs" />
+          <h2>Early freedom or regular retirement: what each age needs</h2>
+          <p className="fa-intro">Your FIRE number is <b>{money(rows[0].fireNumber)}</b> in today’s money at every age. What changes is the money you can use: EPF opens at 58 and NPS at 60, so if you stop earlier, your own investments must pay for the years in between.</p>
+          <div className="fa-rows">{rows.map(r => <button type="button" key={r.age} className={`fa-row ${r.stage}${inputs.retirementAge === r.age ? " picked" : ""}`} onClick={() => setInputs(v => ({ ...v, retirementAge: r.age }))} title={`Use age ${r.age} in the plan above`}>
+            <span className="fa-age"><b>{r.age}</b><small>{stage[r.stage]}</small></span>
+            <span className="fa-need"><small>Your own investments needed</small><b>{money(r.needAccessible)}</b><em>{r.bridgeYears > 0 ? `Pays ${r.bridgeYears} yr${r.bridgeYears === 1 ? "" : "s"} until EPF/NPS open` : r.lockedThen > 0 ? `EPF/NPS ${money(r.lockedThen)} count right away` : "No locked funds to wait for"}</em></span>
+            <span className="fa-have"><small>You’ll have</small><b>{money(r.projected)}</b></span>
+            <span className={`fa-status${r.onTrack ? " ok" : ""}`}>{r.onTrack ? "✅ On track" : <>Invest <b>{money(r.extraMonthly)}</b>/mo more</>}</span>
+          </button>)}</div>
+          <p className="plan-result-note">Today’s money, {inputs.expectedReturn}% return and {inputs.inflation}% inflation. Your EPF/NPS contributions stop when you stop working. Loan EMIs aren’t included. Tap an age to use it in the plan above. Home’s freedom age waits until your money reaches the full FIRE number by itself; this table also counts EPF/NPS that open later, so an earlier age can show as on track. Illustrative only.</p>
+        </section>;
+      })()}
       {result.target > 0 && (() => {
         // Life after FIRE: withdrawals rise with inflation every year; does the money last to 100?
         const income = incomeKind === "none" ? 0 : afterIncome;

@@ -1,6 +1,6 @@
 export const importCategories = [
   "housing", "utilities", "groceries", "dining", "transport", "healthcare", "insurance",
-  "education", "family", "debt_repayment", "personal", "other",
+  "education", "family", "debt_repayment", "personal", "donation", "other",
 ] as const;
 
 export type ImportCategory = (typeof importCategories)[number];
@@ -8,6 +8,7 @@ export type ParsedBudgetRow = { row: number; spent_on: string; category: ImportC
 export type BudgetCsvResult = { rows: ParsedBudgetRow[]; errors: { row: number; message: string }[] };
 
 const aliases: Record<string, ImportCategory> = {
+  donation: "donation", donations: "donation", charity: "donation", giving: "donation", temple: "donation", दान: "donation",
   housing: "housing", rent: "housing", home: "housing", किराया: "housing", मकान: "housing", utilities: "utilities", bills: "utilities", bijli: "utilities", electricity: "utilities", बिजली: "utilities",
   groceries: "groceries", grocery: "groceries", food: "groceries", ration: "groceries", किराना: "groceries", राशन: "groceries", dining: "dining", restaurant: "dining", eating_out: "dining", बाहर_खाना: "dining",
   transport: "transport", travel: "transport", petrol: "transport", fuel: "transport", परिवहन: "transport", ईंधन: "transport", healthcare: "healthcare", medical: "healthcare", medicine: "healthcare", स्वास्थ्य: "healthcare", दवा: "healthcare",

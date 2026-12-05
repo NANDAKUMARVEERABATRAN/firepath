@@ -4,7 +4,7 @@
  * validates, clamps and maps its output so nothing unexpected reaches the database.
  */
 
-export const SPEND_CATEGORIES = ["housing", "utilities", "groceries", "dining", "transport", "healthcare", "insurance", "education", "family", "debt_repayment", "personal", "other"] as const;
+export const SPEND_CATEGORIES = ["housing", "utilities", "groceries", "dining", "transport", "healthcare", "insurance", "education", "family", "debt_repayment", "personal", "donation", "other"] as const;
 export type SpendCategory = (typeof SPEND_CATEGORIES)[number];
 
 export const HOLDING_TYPES = ["cash", "mutual_fund", "stocks", "fixed_deposit", "ppf", "provident_fund", "nps", "gold", "bonds", "crypto", "property", "home_loan", "vehicle_loan", "personal_loan", "gold_loan", "education_loan", "credit_card", "other_asset", "other_loan"] as const;
@@ -133,6 +133,7 @@ export const isEmptyLog = (r: QuickLogResult) => !r.spending.length && !r.holdin
 /* ---------------- Basic mode: on-device parsing when AI is unavailable ---------------- */
 
 const SPEND_RULES: [RegExp, SpendCategory][] = [
+  [/(donatw*|charity|ngo|temple|church|mosque|gurudwara|hundi|zakat|tithe|dakshina|offering)|दान|चंदा|நன்கொடை|தானம்|கோவில்|విరాళం|గుడి|ದೇಣಿಗೆ|ದೇವಸ್ಥಾನ/, "donation"],
   [/\b(rent|maintenance|society|landlord)\b|किराया|வாடகை|అద్దె|ಬಾಡಿಗೆ/, "housing"],
   [/\b(swiggy|zomato|restaurant|cafe|café|dinner|lunch|breakfast|takeaway|food delivery|pizza|biryani|starbucks)\b|உணவகம்|ஹோட்டல்|హోటల్|రెస్టారెంట్|ಹೋಟೆಲ್|ರೆಸ್ಟೋರೆಂಟ್/, "dining"],
   [/\b(grocer\w*|dmart|d-mart|bigbasket|blinkit|zepto|instamart|vegetables?|kirana|milk|fruits?)\b|राशन|किराना|மளிகை|காய்கறி|కిరాణా|కూరగాయలు|ದಿನಸಿ|ತರಕಾರಿ/, "groceries"],

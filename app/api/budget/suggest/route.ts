@@ -5,7 +5,7 @@ import { getProStatus, hasPro, PAYMENTS_LIVE, type SubscriptionRow } from "@/lib
 
 const AI_DAILY_LIMIT = 10;
 
-const categories = ["housing", "utilities", "groceries", "dining", "transport", "healthcare", "insurance", "education", "family", "debt_repayment", "personal", "savings", "other"] as const;
+const categories = ["housing", "utilities", "groceries", "dining", "transport", "healthcare", "insurance", "education", "family", "debt_repayment", "personal", "savings", "donation", "other"] as const;
 
 export async function POST(request: Request) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;

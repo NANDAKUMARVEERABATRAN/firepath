@@ -76,9 +76,21 @@ export default function LearnPage() {
     <section className="principle-selection-bar" aria-live="polite"><div><strong>{selected.length} selected</strong><span>{selected.length ? "Choose a few you can put into practice." : "Select the ideas you want to follow."}</span></div>{signedIn ? <button className="button button-primary" type="button" onClick={() => void saveSelection()} disabled={saving || loading}>{saving ? "Saving…" : "Save my principles"}</button> : <Link className="button button-primary" href="/#fire-calculator">Sign in to save</Link>}</section>
     {message && <p className="profile-status principles-status" role="status">{message}{message.includes("migration") || message.includes("column") ? <> Apply the selected FIRE principles migration in Supabase, then refresh.</> : null}</p>}
     {loading && <p className="profile-status">Loading your saved choices…</p>}
+    <section className="learn-how">
+      <h2>📚 Where these ideas show up in FIREpath</h2>
+      <p>Your plan isn’t made up of random rules. Each part follows a principle from well-known personal-finance books, summarised here in our own words. Look for the <b>Book principle</b> tag on a screen to see which idea it follows.</p>
+      <ul>
+        <li><b>This month:</b> EMIs and investing first, then spend what’s left. <a href="#babylon-pay-first">Pay yourself first</a>; limits on what matters to you, <a href="#iwt-conscious">spend on what you love</a>.</li>
+        <li><b>FIRE plan:</b> your FIRE number comes from the life you want to fund, <a href="#psychology-enough">define “enough”</a>; spending less brings freedom sooner, <a href="#ere-needs">lower needs, earlier freedom</a>.</li>
+        <li><b>Investing:</b> <a href="#bogle-index">own the market at low cost</a> and <a href="#malkiel-stay">stay invested through the noise</a>.</li>
+        <li><b>Emergency fund and side goals:</b> <a href="#psychology-buffer">leave room for uncertainty</a> and <a href="#richdad-purpose">give each asset a purpose</a>.</li>
+        <li><b>Debt plan:</b> <a href="#richdad-debt">make borrowing costs visible</a>.</li>
+        <li><b>Streaks and levels:</b> <a href="#ah-habits">tiny, repeatable habits</a>.</li>
+      </ul>
+    </section>
     <div className="principle-grid">{moneyPrinciples.map((principle, index) => {
       const isSelected = selected.includes(principle.id);
-      return <article className={`principle-card selectable-principle${isSelected ? " selected" : ""}`} key={principle.id}>
+      return <article id={principle.id} className={`principle-card selectable-principle${isSelected ? " selected" : ""}`} key={principle.id}>
         <span className="principle-number">{String(index + 1).padStart(2, "0")}</span>
         <p className="eyebrow">INSPIRED BY {principle.inspiration.toUpperCase()}</p>
         <h2>{principle.title}</h2>

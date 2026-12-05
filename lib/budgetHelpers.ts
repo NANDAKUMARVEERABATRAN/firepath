@@ -30,7 +30,7 @@ export function smartLimits(previousMonths: Record<string, number>[], valued: st
   if (!months.length) return {};
   return Object.fromEntries(categories.map(c => {
     const avg = months.reduce((s, m) => s + Math.max(0, m[c] ?? 0), 0) / months.length;
-    const trim = NEEDS.has(c) || valued.includes(c) ? 1 : 0.9;
+    const trim = NEEDS.has(c) || c === "donation" || valued.includes(c) ? 1 : 0.9; // giving is never trimmed by us
     return [c, round100(avg * trim)];
   }));
 }
@@ -54,4 +54,24 @@ export function needsWantsSavings(byCategory: Record<string, number>, emis: numb
     : needsPct > 60 ? "🏠 Needs and EMIs take over 60%. Closing a loan or lowering a big fixed cost helps most."
     : "🌱 Aim to save at least 20% of what you earn. Every step counts.";
   return { needs, wants, savings: s, base: earned, needsPct, wantsPct, savingsPct, verdict };
+}
+
+export type LimitSuggestion = { category: string; limit: number; average: number; suggested: number; months: number };
+
+/**
+ * Limits to review: categories with a limit where the last (up to 3) months averaged clearly above it,
+ * usually because prices went up. Needs at least 2 months of history; flags a gap of 5%+ and at least 500.
+ * The suggestion is the average rounded up to the next 100. Biggest gap first.
+ */
+export function limitSuggestions(limits: Record<string, number>, previousMonths: Record<string, number>[]): LimitSuggestion[] {
+  const months = previousMonths.slice(0, 3).filter(m => Object.values(m).some(v => v > 0));
+  if (months.length < 2) return [];
+  return Object.entries(limits)
+    .filter(([, limit]) => limit > 0)
+    .map(([category, limit]) => {
+      const average = months.reduce((s, m) => s + Math.max(0, m[category] ?? 0), 0) / months.length;
+      return { category, limit, average, suggested: Math.ceil(average / 100) * 100, months: months.length };
+    })
+    .filter(s => s.average >= s.limit * 1.05 && s.average - s.limit >= 500)
+    .sort((a, b) => (b.average - b.limit) - (a.average - a.limit));
 }

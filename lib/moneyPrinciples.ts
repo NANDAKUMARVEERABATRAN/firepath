@@ -169,6 +169,16 @@ export const moneyPrinciples = [
     href: "/goals",
     link: "Add a goal",
   },
+  {
+    id: "babylon-pay-first",
+    inspiration: "The Richest Man in Babylon",
+    title: "Pay yourself first",
+    scoreAreas: ["Spending & saving", "Regular investing"],
+    idea: "Set aside a fixed part of every income for your future before anything else, then live on what remains. Saving what happens to be left over rarely works.",
+    action: "In your monthly log, put EMIs and investing first and treat the rest as your spending money.",
+    href: "/month",
+    link: "Plan this month",
+  },
 ] as const;
 
 export type MoneyPrinciple = (typeof moneyPrinciples)[number];

@@ -15,6 +15,7 @@ import { getFireScore } from "@/lib/fireScore";
 import { investingPerMonth } from "@/lib/extraInvesting";
 import { countryFromCurrency, formatCountryMoney } from "@/lib/country";
 import { buildDebtPlan, durationLabel, loanLabel, monthFromNow, TYPICAL_RATE, worthPrepaying, type PrepayScope, type Strategy } from "@/lib/debtPlan";
+import PrincipleTag from "@/components/learn/PrincipleTag";
 
 const CATEGORIES = ["home_loan", "vehicle_loan", "education_loan", "gold_loan", "personal_loan", "credit_card", "other"] as const;
 const EMOJI: Record<string, string> = { home_loan: "🏠", vehicle_loan: "🚗", education_loan: "🎓", gold_loan: "🪙", personal_loan: "💸", credit_card: "💳", other: "🧾" };
@@ -147,7 +148,7 @@ export default function DebtPage() {
 
   return <><Header /><main className="debt-page container">
     {celebrate && <Celebration title={celebrate.title} detail={celebrate.detail} onClose={() => setCelebrate(null)} />}
-    <div className="profile-heading"><p className="eyebrow"><Landmark size={14} /> DEBT-FREE PLAN</p><h1>Close your loans, then let the EMIs build your freedom.</h1><p>Debt is the biggest thing that keeps people from financial independence. List every loan and card, choose how much extra you can pay, and see your debt-free date and what it does to your FIRE date.</p></div>
+    <div className="profile-heading"><p className="eyebrow"><Landmark size={14} /> DEBT-FREE PLAN</p><h1>Close your loans, then let the EMIs build your freedom.</h1><p>Debt is the biggest thing that keeps people from financial independence. List every loan and card, choose how much extra you can pay, and see your debt-free date and what it does to your FIRE date.</p><PrincipleTag id="richdad-debt" /></div>
     <ConnectedTo page="debt" />
 
     {loading ? <p className="profile-status">Loading your loans…</p> : !state ? <section className="profile-card"><p>{message || "Sign in to plan your way out of debt."}</p></section> : <>

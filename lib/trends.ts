@@ -135,7 +135,7 @@ export function growth(rows: WealthRow[], pick: (r: WealthRow) => number): Growt
 
 /* ---------------- Budget over the months ---------------- */
 
-const SPENDING_CATEGORIES = new Set(["housing", "groceries", "utilities", "transport", "dining", "personal", "healthcare", "insurance", "education", "family", "other"]);
+const SPENDING_CATEGORIES = new Set(["housing", "groceries", "utilities", "transport", "dining", "personal", "healthcare", "insurance", "education", "family", "donation", "other"]);
 export type BudgetMonth = { key: string; label: string; spent: number; limit: number };
 
 /**
