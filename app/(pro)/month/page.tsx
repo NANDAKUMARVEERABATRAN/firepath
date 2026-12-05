@@ -312,7 +312,7 @@ export default function ThisMonthPage() {
       {isCurrent && <QuickLog compact onSaved={() => void loadEntries(userId, month)} onCheckinFields={fields => setForm(f => applyFields(f, fields as Record<string, number>))} onSpends={mode === "total" ? sum => setForm(f => ({ ...f, spentTotal: String(n(f.spentTotal) + sum) })) : undefined} />}
       {source && <p className="tm-source">{source}</p>}
       {message && <p className="delete-error" role="alert">{message}</p>}
-      {closeInfo && <MonthClose key={month} userId={userId} month={month} monthLabel={monthName.split(" ")[0]} saved={closeInfo.saved} applied={closeInfo.applied} code={code} onDone={mark => setCloseInfo(c => (c ? { ...c, applied: mark } : c))} />}
+      {closeInfo && (!isCurrent || new Date().getDate() >= 25) && <MonthClose key={month} userId={userId} month={month} monthLabel={monthName.split(" ")[0]} saved={closeInfo.saved} applied={closeInfo.applied} code={code} onDone={mark => setCloseInfo(c => (c ? { ...c, applied: mark } : c))} />}
 
       <section className="tm-card">
         <h2>💰 Money in</h2>
