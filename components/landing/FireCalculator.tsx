@@ -102,7 +102,7 @@ export default function FireCalculator() {
   const fields: { label: string; value: number; set: (value: number) => void; min: number; max: number; step?: number; suffix: string }[] = [
     { label: "Your current age", value: age, set: setAge, min: 18, max: 75, suffix: "years" },
     { label: "Target retirement age", value: retireAge, set: setRetireAge, min: age, max: 85, suffix: "years" },
-    { label: "Monthly household expenses", value: expenses, set: setExpenses, min: country.calculator.step, max: country.calculator.expensesMax, step: country.calculator.step, suffix: currency },
+    { label: "Monthly spending (without loan EMIs)", value: expenses, set: setExpenses, min: country.calculator.step, max: country.calculator.expensesMax, step: country.calculator.step, suffix: currency },
     { label: "Current investments & savings", value: assets, set: setAssets, min: 0, max: country.calculator.assetsMax, step: country.calculator.step * 10, suffix: currency },
     { label: "Monthly investment", value: monthlyInvestment, set: setMonthlyInvestment, min: 0, max: country.calculator.investmentMax, step: country.calculator.step, suffix: currency },
   ];

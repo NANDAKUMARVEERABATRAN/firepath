@@ -23,7 +23,7 @@ const buildSteps = (c: CountryConfig): SetupStep[] => {
       { key: "income", label: `Monthly take-home income (${c.symbol})`, placeholder: india ? "80000" : "20000", hint: india ? "Salary after tax, plus any other regular income" : "Salary plus allowances (housing, transport) and any other regular income" },
     ] },
     { title: "Where does it go?", subtitle: "Your best guess for a normal month.", fields: [
-      { key: "expenses", label: `Monthly spending (${c.symbol})`, placeholder: india ? "45000" : "12000", hint: india ? "Rent, EMI, food, bills, fun — everything except investing" : "Rent, school fees, bills, money sent home, fun — everything except investing" },
+      { key: "expenses", label: `Monthly spending (${c.symbol})`, placeholder: india ? "45000" : "12000", hint: india ? "Rent, food, bills, fun. Leave out investing and loan EMIs: loans end, so they don’t belong in your FIRE number" : "Rent, school fees, bills, money sent home, fun. Leave out investing and loan payments: loans end, so they don’t belong in your FIRE number" },
       { key: "sip", label: `Monthly investing (${c.symbol})`, placeholder: india ? "10000" : "3000", hint: india ? "Mutual fund SIPs, stocks, RD, NPS top-ups" : "Funds, ETFs, stocks, savings plans — here or back home" },
     ] },
     { title: "What have you built so far?", subtitle: india ? "Exclude the home you live in and EPF/PPF — we’ll add those later." : "Exclude your home and end-of-service gratuity — we’ll add those later.", fields: [

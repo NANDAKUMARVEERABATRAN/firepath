@@ -30,7 +30,8 @@ export type FinancialProfile = {
   withdrawal_rate?: number;
   /** Optional monthly spending after you stop working (today's money); the FIRE number uses it when set. */
   retirement_expenses?: number | null;
-  /** Steady monthly spending from the profile (rent, EMIs, groceries…). The FIRE number and freedom years use this,
+  /** Steady monthly spending from the profile (rent, groceries, bills…), WITHOUT loan EMIs: loans end before (or soon
+   *  after) you stop working, so EMIs must never raise the FIRE number. The FIRE number and freedom years use this,
    *  not a single month’s log, so a partly-logged month can’t shrink the goal. */
   lifestyle_expenses?: number;
 };

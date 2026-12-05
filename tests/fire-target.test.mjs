@@ -31,3 +31,10 @@ test("a half-logged month can't shrink the FIRE number: it uses steady profile s
   // Planned retirement spending still wins when set.
   assert.equal(targetExpenses({ ...p, retirement_expenses: 90000 }), 90000);
 });
+
+test("loan EMIs never change the FIRE number (a 1-year gold loan EMI ends, life costs don't)", () => {
+  const withoutLoan = getFireScore(base).fireTarget;
+  const withGoldLoan = getFireScore({ ...base, liabilities: 1000000, monthlyDebtPayments: 80000, detailedDebtData: true }).fireTarget;
+  assert.equal(withGoldLoan, withoutLoan);
+  assert.equal(Math.round(withoutLoan), Math.round(70000 * 12 / 0.035));
+});
