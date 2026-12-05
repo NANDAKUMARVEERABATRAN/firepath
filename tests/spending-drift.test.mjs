@@ -4,11 +4,10 @@ import { isDriftDismissed, spendingDrift } from "../lib/spendingDrift.ts";
 
 const m = (month_start, expenses, debt_paid = 0, auto_filled = false) => ({ month_start, expenses, debt_paid, auto_filled });
 
-test("suggests the 3-month average (spending + EMIs) when it moved up", () => {
-  const d = spendingDrift({ usual: 50000, withdrawalRate: 4, checkins: [m("2026-11-01", 50000, 10000), m("2026-10-01", 48000, 10000), m("2026-09-01", 52000, 10000), m("2026-08-01", 1000)] });
+test("suggests the 3-month spending average when it moved up; EMIs never count", () => {
+  const d = spendingDrift({ usual: 50000, withdrawalRate: 4, checkins: [m("2026-11-01", 60000, 30000), m("2026-10-01", 58000, 30000), m("2026-09-01", 62000, 30000), m("2026-08-01", 1000)] });
   assert.equal(d.average, 60000);
   assert.equal(d.direction, "up");
-  assert.equal(d.emis, 10000);
   assert.deepEqual(d.months, ["2026-11-01", "2026-10-01", "2026-09-01"]);
   assert.equal(d.currentFire, 15000000);
   assert.equal(d.newFire, 18000000);

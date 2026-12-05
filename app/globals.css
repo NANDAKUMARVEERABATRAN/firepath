@@ -1169,3 +1169,32 @@ a.cn-chip:hover{border-color:var(--green);background:#eef8f3}
 .cn-chip small{font-size:11.5px;color:#647487;line-height:1.35}
 .cn-chip.static{background:#fff7e6}
 @media (max-width:640px){.cn-grid{grid-template-columns:1fr}.cn-arrow{transform:rotate(90deg);margin:0 auto}}
+
+/* UI pass (Dec 2026): quiet sign-out, FIRE-first balance card, folded "linked" strip, faster budgeting, calculator with your numbers */
+.nav-signout{display:inline-flex;align-items:center;gap:6px;border:1px solid #dce5e8;background:#fff;color:#58697a;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.nav-signout:hover{color:var(--navy);border-color:#c6d3d8}
+@media(max-width:900px){.nav-signout span{display:none}.nav-signout{padding:8px}}
+.bal-plan{display:inline-flex;align-items:center;gap:2px;color:#9be3c6;font-weight:700;font-size:13px;white-space:nowrap}
+.bal-plan:hover{color:#fff}
+.bal-stats>a{display:flex;flex-direction:column;gap:2px;padding:0 12px;border-left:1px solid #ffffff22;color:#fff}
+details.connected{padding:0}
+details.connected>summary{list-style:none;cursor:pointer;margin:0;padding:11px 14px;display:flex;align-items:center;gap:8px}
+details.connected>summary::-webkit-details-marker{display:none}
+.cn-line{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:#58697a}
+.cn-line b{color:var(--navy)}
+.cn-line svg{vertical-align:-2px}
+.cn-caret{flex:none;transition:transform .2s}
+details.connected[open] .cn-caret{transform:rotate(180deg)}
+details.connected[open]>summary{border-bottom:1px solid #edf1f3}
+details.connected .cn-grid{padding:12px 14px}
+.tm-quick-add{margin:14px 0 6px;padding:12px 14px;border-radius:14px;background:#f3faf7;border:1px solid #cde9db;scroll-margin-top:140px}
+.tm-quick-add>strong{display:block;font-size:14px;color:var(--navy);margin-bottom:2px}
+.tm-quick-add .tm-add{margin:8px 0 0}
+.tm-more-cats{display:block;width:100%;margin:6px 0 4px;padding:10px;border:1px dashed #c6d3d8;border-radius:12px;background:#fff;color:#159b72;font-weight:700;font-size:13px;cursor:pointer}
+.calc-mine{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 10px;margin:4px 0 14px;padding:10px 12px;border-radius:12px;background:#eaf7f1;border:1px solid #cde9db;font-size:13px;color:#2c4a5f}
+.calc-mine span{flex:1;min-width:200px}
+.calc-mine a{color:#159b72;font-weight:700}
+.calc-mine .text-link{font-size:12px}
+.bal-stats>*{min-width:0}.bal-stats small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fire-main-empty h2{color:#fff;margin:10px 0 6px}.fire-main-empty p{color:#c4d4e2;margin:0 0 14px;max-width:560px}
+.cn-line{display:block}.cn-line svg{display:inline-block;margin:0 3px}.bal-rank{display:block!important;overflow:hidden;text-overflow:ellipsis}

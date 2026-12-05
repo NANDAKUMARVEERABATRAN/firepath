@@ -220,6 +220,12 @@ export default function GoalsPage() {
       {warnings.map(warning => <p key={warning} className="account-source-note">{warning}</p>)}
       {message && <p className="profile-status goals-status" role="status">{message}</p>}
 
+      {!fire && !loading && <section className="fire-main-goal fire-main-empty">
+        <div className="fire-main-top"><span className="fire-main-badge">🔥 MAIN GOAL</span></div>
+        <h2>Financial freedom</h2>
+        <p>Start here: two minutes on Home gives you your FIRE number and freedom age. Side goals then get their own money next to it.</p>
+        <Link href="/journey" className="button button-light">Set up my FIRE plan →</Link>
+      </section>}
       {fire && <section className="fire-main-goal">
         <div className="fire-main-top"><span className="fire-main-badge">🔥 MAIN GOAL</span><Link href="/plan" className="text-link">Adjust plan →</Link></div>
         <h2>Financial freedom</h2>

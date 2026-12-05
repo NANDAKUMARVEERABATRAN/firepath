@@ -42,6 +42,7 @@ export default function ThisMonthPage() {
   const [limits, setLimits] = useState<Partial<Record<MonthCategory, number>>>({});
   const [limitDraft, setLimitDraft] = useState<Partial<Record<MonthCategory, string>>>({});
   const [editLimits, setEditLimits] = useState(false);
+  const [allCats, setAllCats] = useState(false);
   const [limitsFrom, setLimitsFrom] = useState<string | null>(null);
   const [prevSums, setPrevSums] = useState<ReturnType<typeof categorySums> | null>(null); // last month, for ▲/▼
   const [prevMonths, setPrevMonths] = useState<Record<string, number>[]>([]); // up to 3 earlier months, most recent first
@@ -61,6 +62,12 @@ export default function ThisMonthPage() {
   const [extraColumn, setExtraColumn] = useState(false); // migration 0035 applied?
   const [source, setSource] = useState("");
   const [loading, setLoading] = useState(true);
+  // "Add spend" shortcut (Home): open the budget view and put the cursor in the amount box.
+  useEffect(() => {
+    if (loading || window.location.hash !== "#add-spend") return;
+    setMode("category");
+    window.setTimeout(() => { const box = document.getElementById("add-spend"); box?.scrollIntoView({ behavior: "smooth", block: "center" }); box?.querySelector("input")?.focus({ preventScroll: true }); }, 250);
+  }, [loading]);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [celebrate, setCelebrate] = useState<{ title: string; detail: string } | null>(null);
@@ -349,8 +356,18 @@ export default function ThisMonthPage() {
               <i className="tm-safe-bar"><b style={{ width: `${Math.min(100, (sts.spentInLimits / sts.limitTotal) * 100)}%` }} /></i>
             </div>;
           })()}
+          {!editLimits && <div className="tm-quick-add" id="add-spend">
+            <strong>➕ Add a spend</strong>
+              <div className="tm-add">
+                <input type="number" inputMode="numeric" min={0} step="any" placeholder="Amount" value={entry.amount} onChange={e => setEntry(x => ({ ...x, amount: e.target.value }))} aria-label="Amount" />
+                <select value={entry.category} onChange={e => setEntry(x => ({ ...x, category: e.target.value as MonthCategory }))} aria-label="Category">{MONTH_CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
+                <input placeholder="What for? (optional)" maxLength={200} value={entry.note} onChange={e => setEntry(x => ({ ...x, note: e.target.value }))} aria-label="Note" />
+                <input type="date" value={entry.date} max={todayIso()} min={month} onChange={e => setEntry(x => ({ ...x, date: e.target.value }))} aria-label="Date" />
+                <button type="button" className="button button-primary" disabled={n(entry.amount) <= 0} onClick={() => void addEntry()}>Add</button>
+              </div>
+            </div>}
           <div className="tm-cat tm-cat-headings" aria-hidden="true"><span>Category</span><span>Spent this month</span><span>{editLimits ? "Monthly limit" : "Limit"}</span></div>
-          <div className="tm-cats">{MONTH_CATEGORIES.map(c => {
+          <div className="tm-cats">{MONTH_CATEGORIES.filter(c => allCats || editLimits || categoryTotal === 0 || shown(c.id) > 0 || (limits[c.id] ?? 0) > 0 || typed[c.id] !== undefined).map(c => {
             const value = shown(c.id), limit = limits[c.id] ?? 0, sum = sums[c.id];
             const pct = limit > 0 ? Math.min(100, (value / limit) * 100) : 0;
             return <div key={c.id} className="tm-cat">
@@ -361,17 +378,11 @@ export default function ThisMonthPage() {
               {typed[c.id] !== undefined && n(typed[c.id]!) < sum.fromEntries && <small className="tm-warn">Your entries already add up to {money(sum.fromEntries)}.</small>}
             </div>;
           })}</div>
+          {!allCats && !editLimits && categoryTotal > 0 && (() => { const hidden = MONTH_CATEGORIES.filter(c => !(shown(c.id) > 0 || (limits[c.id] ?? 0) > 0 || typed[c.id] !== undefined)); return hidden.length > 0 ? <button type="button" className="tm-more-cats" onClick={() => setAllCats(true)}>+ {hidden.length} more: {hidden.slice(0, 3).map(c => c.label.split(/[ &]/)[0].toLowerCase()).join(", ")}{hidden.length > 3 ? "…" : ""}</button> : null; })()}
           <div className="tm-cat-foot"><strong>Total spent: {money(categoryTotal)}</strong>{editLimits && <span className="tm-limit-actions"><button type="button" className="text-link tm-inline" onClick={() => { setEditLimits(false); setLimitDraft({}); }}>Cancel</button><button type="button" className="button button-primary" onClick={() => void saveLimits()}>Save limits</button></span>}</div>
 
           <details className="tm-entries" open={individual.length > 0 && individual.length <= 6}>
-            <summary>Individual spends ({individual.length})</summary>
-            <div className="tm-add">
-              <input type="number" inputMode="numeric" min={0} step="any" placeholder="Amount" value={entry.amount} onChange={e => setEntry(x => ({ ...x, amount: e.target.value }))} aria-label="Amount" />
-              <select value={entry.category} onChange={e => setEntry(x => ({ ...x, category: e.target.value as MonthCategory }))} aria-label="Category">{MONTH_CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
-              <input placeholder="What for? (optional)" maxLength={200} value={entry.note} onChange={e => setEntry(x => ({ ...x, note: e.target.value }))} aria-label="Note" />
-              <input type="date" value={entry.date} max={todayIso()} min={month} onChange={e => setEntry(x => ({ ...x, date: e.target.value }))} aria-label="Date" />
-              <button type="button" className="button button-secondary" disabled={n(entry.amount) <= 0} onClick={() => void addEntry()}>Add</button>
-            </div>
+            <summary>Spends you added ({individual.length})</summary>
             {individual.map(e => <div key={e.id} className="tm-entry"><time>{e.spent_on.slice(8)}/{e.spent_on.slice(5, 7)}</time><span>{e.note || MONTH_CATEGORIES.find(c => c.id === e.category)?.label}</span><em>{MONTH_CATEGORIES.find(c => c.id === e.category)?.label}</em><b>{money(e.amount)}</b><button type="button" className="icon-button danger" onClick={() => void removeEntry(e.id)} aria-label={`Remove ${e.note || "entry"}`}><Trash2 size={14} /></button></div>)}
             {otherEntries.length > 0 && <p className="tm-hint">{otherEntries.length} older “savings/EMI” budget entr{otherEntries.length === 1 ? "y isn’t" : "ies aren’t"} counted as spending; investing and EMIs have their own boxes below.</p>}
           </details>
@@ -445,8 +456,8 @@ export default function ThisMonthPage() {
           <div><span>EMIs</span><b>{money(n(form.emis))}</b></div>
           <div className="left"><span>Left in bank</span><b>{money(summary.leftInBank)}</b></div>
         </div>
-        {usualSpent > 0 && spent < usualSpent * 0.5 && <p className="import-warning">🤔 Spending of {money(spent)} is much lower than your usual {money(usualSpent)}. Did you log everything (rent, bills, groceries, shopping)? A half-logged month makes your savings rate look higher than it is.</p>}
-        {summary.earned > 0 && <p className="qn-rate-line">Savings rate: <b>{Math.round(summary.savingsRate)}%</b>{summary.fromSalary > 0 ? ` of ${money(summary.earned)} earned (incl. EPF/NPS)` : ""}{summary.leftInBank < 0 ? " · more went out than came in this month" : ""}</p>}
+        {usualSpent > 0 && spent < usualSpent * 0.5 && (!isCurrent || new Date().getDate() >= 25) && <p className="import-warning">🤔 Spending of {money(spent)} is much lower than your usual {money(usualSpent)}. Did you log everything (rent, bills, groceries, shopping)? A half-logged month makes your savings rate look higher than it is.</p>}
+        {summary.earned > 0 && <p className="qn-rate-line">Savings rate{isCurrent ? " so far" : ""}: <b>{Math.round(summary.savingsRate)}%</b>{summary.fromSalary > 0 ? ` of ${money(summary.earned)} earned (incl. EPF/NPS)` : ""}{summary.leftInBank < 0 ? " · more went out than came in this month" : ""}</p>}
         {(() => {
           const rule = ruleById(ruleId);
           if (!rule || n(form.takeHome) <= 0) return null;

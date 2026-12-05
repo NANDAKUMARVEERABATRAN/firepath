@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
-import { LogIn, LogOut } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { LayoutDashboard, LogIn, LogOut } from "lucide-react";
 import { START_TRIAL_KEY } from "@/lib/subscription";
 import { signOutEverywhereOnDevice } from "@/lib/signOut";
 
@@ -11,6 +13,7 @@ export default function AuthButton() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [user, setUser] = useState<User | null>(null);
+  const isLanding = usePathname() === "/";
 
   useEffect(() => {
     const supabase = createClient();
@@ -67,8 +70,10 @@ export default function AuthButton() {
       {user ? (
         <>
           <span className="auth-user" title={user.email ?? "Signed in"}>{user.email ?? "Signed in"}</span>
-          <button className="button button-primary nav-cta" onClick={signOut} disabled={loading}>
-            <LogOut size={16} /> {loading ? "Signing out..." : "Sign out"}
+          {/* Signed in: the landing page offers the way back into the app; inside the app, sign-out is a quiet icon, not the main button. */}
+          {isLanding && <Link href="/journey" className="button button-primary nav-cta"><LayoutDashboard size={16} /> Open my plan</Link>}
+          <button type="button" className="nav-signout" onClick={signOut} disabled={loading} aria-label="Sign out" title="Sign out">
+            <LogOut size={16} /><span>{loading ? "Signing out…" : "Sign out"}</span>
           </button>
         </>
       ) : (

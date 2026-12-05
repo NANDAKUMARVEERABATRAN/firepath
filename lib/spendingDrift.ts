@@ -2,16 +2,14 @@
  * Spending drift: your FIRE number uses Profile's "usual spending", but what you actually log each month can drift
  * away from it. When your last real months average clearly more or less, suggest updating the usual number.
  *
- * Like for like: Profile spending includes EMIs ("everything except investing"), while a logged month keeps
- * EMIs in their own box (debt_paid). So we compare usual spending with logged spending + EMIs.
+ * Like for like: usual spending and a logged month's spending both leave out investing and loan EMIs (EMIs have
+ * their own box, and loans usually end before retirement), the same way auto-fill and the FIRE score use them.
  */
-export type DriftCheckin = { month_start: string; expenses: number; debt_paid: number; auto_filled: boolean };
+export type DriftCheckin = { month_start: string; expenses: number; auto_filled: boolean };
 
 export type SpendingDrift = {
   usual: number;           // Profile monthly spending today
-  average: number;         // average of the logged months (spending + EMIs), rounded to ₹100
-  spending: number;        // average spending part
-  emis: number;            // average EMI part
+  average: number;         // average logged spending (no EMIs, no investing), rounded to ₹100
   months: string[];        // month_start of the months used, newest first
   direction: "up" | "down";
   currentFire: number;     // FIRE number with today's usual spending
@@ -32,15 +30,13 @@ export function spendingDrift(opts: { checkins: DriftCheckin[]; usual: number; w
   const { checkins, usual, withdrawalRate, retirementExpenses } = opts;
   if (retirementExpenses != null && retirementExpenses > 0) return null;
   if (!(usual > 0) || !(withdrawalRate > 0)) return null;
-  const real = checkins.filter(c => !c.auto_filled && c.expenses + c.debt_paid > 0).slice(0, 3);
+  const real = checkins.filter(c => !c.auto_filled && c.expenses > 0).slice(0, 3);
   if (real.length < DRIFT_MIN_MONTHS) return null;
-  const spending = real.reduce((t, c) => t + c.expenses, 0) / real.length;
-  const emis = real.reduce((t, c) => t + c.debt_paid, 0) / real.length;
-  const average = Math.round((spending + emis) / 100) * 100;
+  const average = Math.round(real.reduce((t, c) => t + c.expenses, 0) / real.length / 100) * 100;
   const gap = Math.abs(average - usual);
   if (gap < DRIFT_MIN_AMOUNT || (gap / usual) * 100 < DRIFT_MIN_PCT) return null;
   return {
-    usual, average, spending: Math.round(spending), emis: Math.round(emis), months: real.map(c => c.month_start),
+    usual, average, months: real.map(c => c.month_start),
     direction: average > usual ? "up" : "down",
     currentFire: fireNumber(usual, withdrawalRate), newFire: fireNumber(average, withdrawalRate),
   };

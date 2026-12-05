@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import { loadFinancialState } from "@/lib/financialState";
+import { targetExpenses } from "@/lib/fireScore";
+import { investingPerMonth } from "@/lib/extraInvesting";
 import { Calculator, ArrowRight, Info, Lock } from "lucide-react";
 import { CALCULATOR_KEY, PRICING } from "@/lib/subscription";
 import { formatCountryMoney, priceText } from "@/lib/country";
@@ -18,9 +23,44 @@ export default function FireCalculator() {
   const [inflation, setInflation] = useState(country.defaults.inflation);
   const [returnRate, setReturnRate] = useState(country.defaults.expectedReturn);
   const [withdrawal, setWithdrawal] = useState(country.defaults.withdrawal);
+  // Signed in with a saved profile: start from their own numbers, not the examples.
+  const [usingMine, setUsingMine] = useState(false);
+  const mineRef = useRef(false);
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) return;
+    let active = true;
+    void (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user || !active) return;
+      try {
+        const state = await loadFinancialState(supabase, session.user.id);
+        const p = state.profile;
+        if (!active || !p || !(p.monthly_expenses > 0)) return;
+        const c = country.calculator;
+        const clamp = (v: number, max: number, step: number) => Math.min(max, Math.max(0, Math.round(v / step) * step));
+        const myAge = Number(p.age) || 30;
+        setAge(Math.min(75, Math.max(18, myAge)));
+        setRetireAge(Math.min(85, Math.max(myAge, state.plan.retirement_age || 45)));
+        setExpenses(Math.max(c.step, clamp(targetExpenses(p), c.expensesMax, c.step)));
+        setAssets(clamp(Math.max(0, (p.investableAssets ?? p.assets) + (p.laterRetirementAssets ?? 0)), c.assetsMax, c.step * 10));
+        setMonthlyInvestment(clamp(investingPerMonth(p) + (p.monthly_salary_savings ?? 0), c.investmentMax, c.step));
+        setInflation(state.plan.inflation_rate); setReturnRate(state.plan.expected_return); setWithdrawal(state.plan.withdrawal_rate);
+        mineRef.current = true; setUsingMine(true);
+      } catch { /* keep the examples */ }
+    })();
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const resetToExamples = () => {
+    mineRef.current = false; setUsingMine(false); setAge(30); setRetireAge(45);
+    setExpenses(country.calculator.expenses); setAssets(country.calculator.assets); setMonthlyInvestment(country.calculator.monthlyInvestment);
+    setInflation(country.defaults.inflation); setReturnRate(country.defaults.expectedReturn); setWithdrawal(country.defaults.withdrawal);
+  };
 
   // Switching country (or auto-detecting UAE) loads that country's typical starting numbers.
   useEffect(() => {
+    if (mineRef.current) return; // never overwrite the signed-in user's own numbers
     setExpenses(country.calculator.expenses); setAssets(country.calculator.assets); setMonthlyInvestment(country.calculator.monthlyInvestment);
     setInflation(country.defaults.inflation); setReturnRate(country.defaults.expectedReturn); setWithdrawal(country.defaults.withdrawal);
   }, [country]);
@@ -53,10 +93,11 @@ export default function FireCalculator() {
   // Remember the inputs so signing up never asks for them again — but only once the visitor has
   // actually changed something, so the demo defaults are never mistaken for their real numbers.
   useEffect(() => {
+    if (usingMine) return; // their real numbers are already saved in the app
     const touched = age !== 30 || retireAge !== 45 || expenses !== country.calculator.expenses || assets !== country.calculator.assets || monthlyInvestment !== country.calculator.monthlyInvestment;
     if (!touched) return;
     try { window.localStorage.setItem(CALCULATOR_KEY, JSON.stringify({ age, retireAge, expenses, assets, monthlyInvestment })); } catch { /* storage unavailable */ }
-  }, [age, retireAge, expenses, assets, monthlyInvestment, country]);
+  }, [age, retireAge, expenses, assets, monthlyInvestment, country, usingMine]);
 
   const fields: { label: string; value: number; set: (value: number) => void; min: number; max: number; step?: number; suffix: string }[] = [
     { label: "Your current age", value: age, set: setAge, min: 18, max: 75, suffix: "years" },
@@ -77,6 +118,7 @@ export default function FireCalculator() {
         <div className="calculator-shell">
           <div className="calculator-inputs">
             <div className="calc-title-row"><div><h3>Your starting point</h3><p>Change the values to explore scenarios.</p></div></div>
+            {usingMine && <div className="calc-mine" role="status">✅ <span>Filled in from your saved FIREpath numbers: your spending, investments (incl. EPF/NPS) and monthly investing. Changes here are only a what-if and aren’t saved. <Link href="/plan">Open My FIRE plan →</Link></span><button type="button" className="text-link" onClick={resetToExamples}>Use example numbers</button></div>}
             {fields.map((field, index) => (
               <label className="range-field" key={field.label}>
                 <span className="range-label">{field.label}<b>{field.suffix === "years" ? `${field.value} years` : money(field.value)}</b></span>
@@ -109,12 +151,12 @@ export default function FireCalculator() {
               <strong>{result.earliest ? `age ${result.earliest}` : "85+"}</strong>
               {result.earliest && result.boosted && result.boosted < result.earliest && <small>🚀 Invest {money(country.boostStep)} more a month → free at <b>age {result.boosted}</b>, {result.earliest - result.boosted} year{result.earliest - result.boosted > 1 ? "s" : ""} sooner</small>}
             </div>
-            <a href="#your-plan" className="button button-light result-button">See your full plan <ArrowRight size={16}/></a>
+            {usingMine ? <Link href="/plan" className="button button-light result-button">Open My FIRE plan <ArrowRight size={16}/></Link> : <a href="#your-plan" className="button button-light result-button">See your full plan <ArrowRight size={16}/></a>}
             <small className="result-note">This simplified calculator excludes taxes, fees, asset allocation, market volatility, other retirement income and sequence-of-returns risk. It is not a personalised investment recommendation.</small>
           </div>
         </div>
 
-        <div className="pro-teaser" id="your-plan">
+        {!usingMine && <div className="pro-teaser" id="your-plan">
           <div className="pro-teaser-head">
             <p className="eyebrow">👑 YOUR PERSONAL PLAN · PRO</p>
             <h3>That’s your number. Here’s how to actually get there.</h3>
@@ -136,7 +178,7 @@ export default function FireCalculator() {
             <a href="/pricing" className="button button-primary button-large">Start free {PRICING.trialDays}-day trial <ArrowRight size={16} /></a>
             <span>No card needed · then {priceText(country.pricing.monthly, country.code)}/month or {priceText(country.pricing.yearly, country.code)}/year, only if you love it</span>
           </div>
-        </div>
+        </div>}
       </div>
     </section>
   );
